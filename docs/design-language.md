@@ -105,11 +105,11 @@
 
 | 状态 | Classic 层 | Glass 层 |
 | --- | --- | --- |
-| 静止 | `ButtonBackground` 实色 + 1px `ButtonBorder` | 透出背影 + 描边 0.24 |
-| 悬停 | `highlight` @ 8% 叠加 | 描边升至 0.32–0.44，本体叠加不超过 8% |
-| 按压 | `highlight` @ 12% 叠加 + 涟漪 | 黑色 @ 20/255 压暗 + 涟漪 |
+| 静止 | `ButtonBackground` 实色 + 1px `ButtonBorder` | 提亮背影（浅色主题白色 62%）+ 暗轮廓 + 上亮下暗的边 |
+| 悬停 | `highlight` @ 8% 叠加 | 填充升至 74%，上边光升至 0.54 |
+| 按压 | `highlight` @ 12% 叠加 + 涟漪 | 填充降至 50%，再叠 20/255 状态层 + 涟漪 |
 | 聚焦 | `ButtonFocusRing` 2px，外扩 `kFocusInset` | 同左（聚焦环不参与折射，必须清晰） |
-| 禁用 | 本体 alpha × 0.38，描边同比例减弱 | 描边 0.10，本体 alpha × 0.5 |
+| 禁用 | 本体 alpha × 0.38，描边同比例减弱 | 描边 0.10，本体 alpha × 0.28 |
 
 矩阵的适用范围：`Button`、`HeaderButton`、`RoundImageButton`、`CheckBox`/`RadioButton`、`Switch`、`Slider`、`SegmentedControl`、`ToggleControl`、`Sidebar` 条目、`ListView` 行、`MenuItem`。新增控件必须给出本表的一行，缺行即视为未完成。
 
@@ -118,6 +118,12 @@
 1. 同一窗口内不得出现两层玻璃叠置（玻璃面板上再放玻璃控件）。玻璃上的控件必须使用实心或纯文字表达。
 2. 玻璃面板**必须**有不透明兜底。合成器不可用模糊时（如高效模式禁用壁纸模糊、软件渲染回退），面板回退为主题实色，不得留下透明洞。
 3. 玻璃面板的动画必须走“透明度 + 变换”通道，不得靠逐帧重绘模拟（见第 5 节）。
+4. **阴影只能画在表面之外**：用 `Painter::drawOuterShadow()`，不得用 `drawShadow()` 垫在带透明度的填充下面。`drawShadow` 是整块模糊实心矩形，会连内部一起涂黑；不透明填充能盖住它，而玻璃填充会把那层黑透出来，表面因此读成灰色而不是玻璃。判据很简单：表面 alpha < 255 就必须用 `drawOuterShadow`。
+5. **玻璃抬升、凹槽下沉**：可点的表面（按钮、下拉触发器、分段选中片）用比背景**更亮**的填充；只承接内容的凹槽（搜索框、分段轨道、进度条轨道）才允许比背景更暗，且差值不超过 10 级灰度。
+6. **凹槽的光自上而下**：凡是“某物在里面移动”的轨道（`Switch`、`Slider`、`ProgressBar`），内缘必须是**顶暗底亮**的纵向渐变，叠在填充之上而不是之下——被强调色盖住的那一段同样是轨道，不能是另一件浮在上面的东西。判据：轨道上下边缘的灰度差应在 8–25 级之间；为 0 就是贴纸。
+7. **强调色表面同样有光**：选中态的复选框、单选环、开关轨道不是纯色块，必须带上与轨道同一套渐变（黑 10 / 白 26）。纯色强调面在浅色页面上读作贴纸。
+8. **边是全周的，光是有方向的**：玻璃表面的描边必须用 `Painter::strokeLitRim()` —— 顶亮底暗，先描一道暗轮廓压住外缘；凹槽则反过来，顶暗底亮。单色全周描边不论多白，都读作边框而不是受光的边。同理，**整块面板不得叠一条“顶部白横带”**当镜面高光（旧 `Slider::paint` 的做法）：横带的直边会与圆角或填充边缘交出一条台阶，正确做法是第 6、7 条的纵向渐变。
+9. **字段与轨道同属凹槽**：`TextField`、`SearchField` 的框与进度条轨道一样向下受光——顶暗底亮、外缘暗轮廓，且**不得**在未聚焦时投外阴影（投影等于宣称它浮在页面上）。聚焦时才用外阴影与强调色环，作为“正在输入”的强提示。
 
 ## 4. 三条不得
 
@@ -125,7 +131,7 @@
 2. **不得**在面板本体加镜面高光。光属于边缘与交互波前，不属于面板表面。
 3. **不得**让风格差异进入 `paint()` 分支。风格差异只能出现在令牌取值上。
 
-第 3 条是现状的技术债：`Theme::controlStyle` 目前在 **23 处**绘制代码里被直接判断，分布在 17 个文件（`button.cpp:84`、`combo_box.cpp:323`、`dialog_window.cpp:106`、`header_button.cpp:102`、`menu.cpp:338`、`progress_bar.cpp:66,84`、`round_image_button.cpp:184,191`、`scroll_bar.cpp:119`、`search_field.cpp:85`、`segmented_control.cpp:191`、`sidebar.cpp:70,77`、`slider.cpp:147`、`switch.cpp:81`、`text_field.cpp:645`、`toolkit_colors.cpp:267`、`window_tab_bar.cpp:280,287,411`）。两套风格尚可维护，第三套必然发散；新代码不得再增加此类分支，存量应逐步下沉到 `ColorId` 与材质档位。
+第 3 条是现状的技术债：`Theme::controlStyle` 目前在 **25 处**绘制代码里被直接判断，分布在 17 个文件——`sidebar.cpp`、`check_box.cpp` 各 3 处，`window_tab_bar.cpp`、`switch.cpp`、`round_image_button.cpp`、`progress_bar.cpp` 各 2 处，其余 11 个文件各 1 处（`toolkit_colors.cpp`、`text_field.cpp`、`slider.cpp`、`segmented_control.cpp`、`search_field.cpp`、`scroll_bar.cpp`、`menu.cpp`、`header_button.cpp`、`dialog_window.cpp`、`combo_box.cpp`、`button.cpp`）。两套风格尚可维护，第三套必然发散；新代码不得再增加此类分支，存量应逐步下沉到 `ColorId` 与材质档位。
 
 ## 5. 性能约束
 

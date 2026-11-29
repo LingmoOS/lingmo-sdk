@@ -217,27 +217,38 @@ int capture(const std::string &directory)
 int main(int argc, char **argv)
 {
     std::string captureDirectory;
+    bool dark = false;
+    bool glass = false;
     for (int i = 1; i < argc; ++i) {
         const std::string argument = argv[i];
         if (argument.starts_with("--capture="))
             captureDirectory = argument.substr(10);
+        else if (argument == "--dark")
+            dark = true;
+        else if (argument == "--glass")
+            glass = true;
     }
 
-    if (!captureDirectory.empty()) {
-        Application application(argc, argv, Application::Platform::Headless);
-        return capture(captureDirectory);
-    }
-
-    Application application(argc, argv);
-    for (const std::string &argument : application.arguments()) {
-        if (argument == "--dark")
+    // The style flags apply to a capture as well: a screenshot is the only way
+    // to look at the dark theme without a session.
+    const auto applyStyle = [&] {
+        if (dark)
             Theme::setCurrent(Theme::dark());
-        else if (argument == "--glass") {
+        if (glass) {
             Theme theme = Theme::current();
             theme.controlStyle = 1;
             Theme::setCurrent(theme);
         }
+    };
+
+    if (!captureDirectory.empty()) {
+        Application application(argc, argv, Application::Platform::Headless);
+        applyStyle();
+        return capture(captureDirectory);
     }
+
+    Application application(argc, argv);
+    applyStyle();
 
     Window window;
     window.setTitle("Control States");

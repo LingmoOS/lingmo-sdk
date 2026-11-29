@@ -1,3 +1,35 @@
+lingmo-sdk (5.1.8+lingmo5u1) unstable; urgency=medium
+
+  * Give the Glass surfaces a light model with a direction. A clickable surface
+    — button, combo box trigger, segmented plate, tab, menu row, sidebar row,
+    header button — now lifts: a brighter veil, its shadow drawn outside the
+    shape (Painter::drawOuterShadow), a dark contour to hold the silhouette and
+    a lit top edge over a shaded bottom. A groove — switch and slider track,
+    progress bar, text and search fields, segmented tray — sinks: the recessed
+    token, a top-down wash and the reverse edge, dark above and lit below.
+  * Add Painter::strokeLitRim(), the directed hairline both families draw, so a
+    one-pixel edge says which way the light comes from instead of reading as a
+    flat frame.
+  * Remove the progress bar's white bands: one across the top of the track and
+    another across the top of the fill, whose straight edges drew a step where
+    they met the rounded ends. The whole rail now takes one wash, so the accent
+    reads as the same rail lit from above rather than a bar lying in it.
+  * Make the text field and the search pill wells of the same kind, so the two
+    controls next to each other say the same thing; the field's shadow only
+    appears on focus, under the accent ring.
+  * Give SegmentedControl's size hint the row's spacing per item: the width was
+    the widest label times the count, which left no room beside the labels, so
+    Day | Week | Month sat against itself.
+  * Lift the ripple's wash on Glass buttons to a faint state layer: on a plate
+    this pale a heavier dark wash reads as a stain.
+  * Repair the test suite, which had not built since the toolkit's namespaces
+    and logging macros were renamed: Lingmo::UI is Lingmo::ui, CF_FATAL is
+    LM_FATAL. 560 of 571 pass; the remaining eleven failures predate this
+    change, and ControlsTest.LiquidGlassButtonUsesItsNeutralSurfaceColour now
+    passes where it did not.
+
+ -- Lingmo OS Team <team@lingmo.org>  Sun, 29 Nov 2026 23:58:00 +0800
+
 lingmo-sdk (5.1.7+lingmo5u1) unstable; urgency=medium
 
   * Fix SegmentedControl measuring itself from the sum of its labels while
