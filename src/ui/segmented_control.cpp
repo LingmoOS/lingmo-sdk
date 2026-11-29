@@ -152,10 +152,14 @@ double SegmentedControl::implicitItemWidth(size_t index) const
 
 SizeF SegmentedControl::sizeHint() const
 {
-    double width = 0;
+    // The buttons share the width given equally, so the widest label sets the
+    // width every one of them needs; adding the labels up instead would leave
+    // the longest one truncated as soon as their widths differ.
+    double widest = 0;
     for (size_t i = 0; i < m_segments.size(); ++i)
-        width += implicitItemWidth(i);
-    return {width + 2 * padding() + Theme::current().smallSpacing, m_contentHeight + 2 * padding()};
+        widest = std::max(widest, implicitItemWidth(i));
+    return {widest * double(m_segments.size()) + 2 * padding() + Theme::current().smallSpacing,
+            m_contentHeight + 2 * padding()};
 }
 
 // Buttons without a width of their own get equal shares.
