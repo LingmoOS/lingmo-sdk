@@ -180,7 +180,9 @@ bool render(const std::string &path, const Theme &theme, Mode mode)
             // The next frame anchors the 220ms ripple, so the capture below
             // catches it halfway out rather than already filling the button.
             window.grab(kFrameNs + 260 * kMs);
-            return window.grab(kFrameNs + 370 * kMs).savePng(path);
+            // The wavefront is a ring that dims as it travels: 40ms into the
+            // 220ms sweep is where it reads most clearly.
+            return window.grab(kFrameNs + 300 * kMs).savePng(path);
         }
     }
 

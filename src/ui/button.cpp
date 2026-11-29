@@ -115,6 +115,13 @@ void Button::paint(Painter& painter)
 
         painter.fillRoundedRect(bounds, radius, surface, themeCorners());
 
+        // Pressed, in light mode, the surface cannot get any darker by taking
+        // less white: the page under it is what is left, and that is only a few
+        // levels below the plate. The press is a state layer instead — one flat
+        // wash, no edge anywhere, which is what the ripple alone could not give.
+        if (enabled && m_pressed && !theme.darkMode)
+            painter.fillRoundedRect(bounds, radius, Color{0, 0, 0, 14}, themeCorners());
+
         // The edge, in the order light falls on it: a dark contour outermost to
         // hold the silhouette, then the lit top rim against it, then the shaded
         // bottom. A bright surface gives a white line nothing to be bright
@@ -133,21 +140,26 @@ void Button::paint(Painter& painter)
                              // must not keep the edge weight of one at rest.
                              Color{0, 0, 0, uint8_t(rimAlpha * 0.35 * 255)}, painter.borderWidth(1));
 
-        // Ripple. The wash has to differ from the surface it spreads over, and
-        // the glass surface is the brighter of the two in light mode: white
-        // would be invisible there. It stays faint — on a plate this pale a
-        // heavier dark wash reads as a stain, and the edge light already says
-        // the button went down.
+        // Ripple: a pulse at the touch, not a flood. A wash that spreads to
+        // the ends has to stop somewhere, and on a plate this pale the place
+        // it stops is a straight-edged band — the surface is nearly white, so
+        // the only thing the ripple can do is darken. This one is the height
+        // of the button, local to the finger, and it thins out as it grows, so
+        // it is gone before any rim can be read. The pressed colour above is
+        // the state; this is only the touch.
         if (enabled && m_rippleOpacity > 0 && m_rippleProgress > 0) {
-            const double farX = std::max(m_rippleOrigin.x, bounds.width - m_rippleOrigin.x);
-            const double farY = std::max(m_rippleOrigin.y, bounds.height - m_rippleOrigin.y);
-            const double maxR = std::hypot(farX, farY);
-            const double rNow = std::max(1.0 / painter.scale(), maxR * m_rippleProgress);
-            const double alpha = (theme.darkMode ? 0.12 : 0.06) * m_rippleOpacity;
+            const double reach = std::min(bounds.height * 1.2, bounds.width * 0.5);
+            const double rNow = std::max(1.0 / painter.scale(), reach * m_rippleProgress);
+            const double thin = std::pow(1.0 - m_rippleProgress, 1.5);
+            // A shadow on the light plate, light on the dark one: the pulse is
+            // the touch, and on either surface it has to move away from it.
+            const Color wave = theme.darkMode
+                ? Color{255, 255, 255, uint8_t(0.10 * thin * m_rippleOpacity * 255)}
+                : Color{0, 0, 0, uint8_t(0.07 * thin * m_rippleOpacity * 255)};
             painter.save();
             painter.clipRoundedRect(bounds, radius, themeCorners());
             painter.fillEllipse({m_rippleOrigin.x - rNow, m_rippleOrigin.y - rNow, rNow * 2, rNow * 2},
-                                 Color{0, 0, 0, uint8_t(alpha * 255)});
+                                 wave);
             painter.restore();
         }
     } else {

@@ -76,3 +76,10 @@ build/examples/lingmo-sdk-states --dark     # Dark
   hint was fixed: the hint took the widest label but each share was still only
   the label, with no room either side. The hint now adds the row's own spacing
   per item, and `Day | Week | Month` clears.
+- The Glass ripple could not be a filled circle on a light plate. White has
+  nothing brighter to become, so the wash could only darken, and a dark wash
+  that spreads toward the ends has to stop somewhere: the capture at 300ms is
+  what showed the straight-edged band it left. The press is now a flat state
+  layer over the whole surface, and the ripple is a pulse at the touch — the
+  height of the button, thinning as it grows — so there is no rim to read.
+  Dark mode takes the same pulse in the other direction, as light.

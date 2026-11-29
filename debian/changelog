@@ -1,3 +1,18 @@
+lingmo-sdk (5.1.9+lingmo5u1) unstable; urgency=medium
+
+  * Rework the Glass button's ripple. A filled circle can only darken a plate
+    this pale, and a dark wash that spreads to the ends leaves its rim as a
+    straight-edged band — visible in the state capture at 300ms. The press is
+    now a flat state layer over the whole surface (black 14/255 in light mode,
+    a lower white in dark), and the ripple is a pulse at the touch: one button
+    height across, thinning as (1 - p)^1.5 as it grows, dark on the light
+    surface and light on the dark one. It never reaches the rim, so it has no
+    rim to show.
+  * Take the state capture 40ms into the 220ms sweep, where the pulse reads
+    most clearly, instead of at the end where it has faded out.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 02:25:00 +0800
+
 lingmo-sdk (5.1.8+lingmo5u1) unstable; urgency=medium
 
   * Give the Glass surfaces a light model with a direction. A clickable surface
