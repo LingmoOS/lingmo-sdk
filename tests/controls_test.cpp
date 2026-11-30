@@ -462,8 +462,8 @@ TEST(ControlsTest, EditableComboBoxPlacesItsField)
     EXPECT_EQ(box->field()->geometry(), (RectF{12, 0, 86, 35}));
 }
 
-// FishUI's indicator, 16 high at a whole logical y (10 in a 35 high box),
-// and no hover colour: only a press darkens the box.
+// FishUI's indicator, 16 high at a whole logical y (10 in a 35 high box). The
+// solid level has no hover colour: only a press darkens the box.
 TEST(ControlsTest, ComboBoxChevronAndHover)
 {
     Window window;
@@ -481,6 +481,65 @@ TEST(ControlsTest, ComboBoxChevronAndHover)
     EXPECT_EQ(fill(), rest);
     TestInput::press(window, {bounds.x + 20, bounds.y + 17});
     EXPECT_NE(fill(), rest);
+}
+
+// The glass trigger is a lifted surface, so the pointer has to do something to
+// it: a pop-up button that does not answer the pointer reads as a dead field.
+TEST(ControlsTest, GlassComboBoxAnswersThePointer)
+{
+    const Theme original = Theme::current();
+    Theme glass = Theme::light();
+    glass.controlStyle = 1;
+    Theme::setCurrent(glass);
+    {
+        Window window;
+        window.setBackgroundColor(Color::rgb(0xFFFFFF));
+        ComboBox* box = host(window, std::make_unique<ComboBox>(std::vector<std::string>{"Never", "Every Day"}));
+        const RectF bounds = box->geometry();
+        const auto fill = [&window, bounds] {
+            return window.grab().pixel(int(bounds.x + 6), int(bounds.y + bounds.height / 2));
+        };
+        const Color rest = fill();
+        TestInput::movePointer(window, {bounds.x + 20, bounds.y + bounds.height / 2});
+        const Color hovered = fill();
+        // Lighter, not darker: the surface catches light as the pointer nears.
+        EXPECT_GT(hovered.r + hovered.g + hovered.b, rest.r + rest.g + rest.b);
+        TestInput::leavePointer(window);
+        EXPECT_EQ(fill(), rest);
+    }
+    Theme::setCurrent(original);
+}
+
+// Focus and an open list ring the trigger from outside, as a button's focus
+// does — not with a coloured border on it.
+TEST(ControlsTest, GlassComboBoxRingsTheTriggerFromOutside)
+{
+    const Theme original = Theme::current();
+    Theme glass = Theme::light();
+    glass.controlStyle = 1;
+    Theme::setCurrent(glass);
+    {
+        Window window;
+        window.setBackgroundColor(Color::rgb(0xFFFFFF));
+        auto column = std::make_unique<Column>();
+        column->setMargins(Margins::all(12));
+        ComboBox* box = column->addChild<ComboBox>(std::vector<std::string>{"Never"});
+        window.resize({300, 120});
+        window.setContentView(std::move(column));
+        window.show();
+        window.grab();
+        TestInput::setKeyboardFocus(window, true);
+
+        const RectF bounds = box->geometry();
+        const PointF beside = box->parent()->mapToWindow({bounds.x - 3, bounds.y + bounds.height / 2});
+        const Color outside = window.grab().pixel(int(beside.x), int(beside.y));
+        box->setFocus(FocusReason::Keyboard);
+        const Color ring = window.grab().pixel(int(beside.x), int(beside.y));
+        EXPECT_NE(ring.argb(), outside.argb());
+        // Blue: the ring is the accent, not a grey shadow.
+        EXPECT_GT(ring.b, ring.r);
+    }
+    Theme::setCurrent(original);
 }
 
 // A disabled combo box: its text is the disabled text colour at 0.6.

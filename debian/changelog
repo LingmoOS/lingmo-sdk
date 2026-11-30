@@ -1,3 +1,29 @@
+lingmo-sdk (5.1.15+lingmo5u1) unstable; urgency=medium
+
+  * The combo box trigger read as a text field with a white outline, and the
+    outline was not a matter of taste: paintGlassSurface() drew the lit rim and
+    then a second, darker contour 2.5px inside it. Two parallel lines a couple
+    of pixels apart are a border however faint either one is, and at 35px tall
+    the pair merged into one grey frame. The contour is gone; the surface ends
+    at the light, as a glass edge does, and the shadow outside separates it from
+    the page. Buttons lose the same contour, which is where it came from.
+  * In dark mode the rim was white at 50% over a fill near 40, i.e. a visible
+    grey stroke all the way round every glass control, while the segmented
+    plate and the tab bar had already settled at 14-16% for the same reason.
+    The glass edge now carries a third of the light in dark mode too.
+  * The chevron was drawn in the label's ink at 16px, so it weighed more than
+    the item it points at. It takes a new ComboBoxChevron token: the text
+    colour at 65% in light mode, 70% in dark, as a menu's arrow does.
+  * Hover did nothing on the trigger: pointerEnter() and pointerLeave() set a
+    flag and never asked for a repaint, so the one surface that has to answer
+    the pointer was the one that did not. Both repaint now.
+  * Focus and an open list put a 1px accent border on the trigger while a
+    button draws a 2px ring outside itself; the trigger was the odd one out and
+    the border read as a blue outline rather than as focus. It now uses the
+    same ring, and an open list holds the trigger down.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 14:20:00 +0800
+
 lingmo-sdk (5.1.14+lingmo5u1) unstable; urgency=medium
 
   * Make the tab bar a track with a plate in it, instead of a white veil under

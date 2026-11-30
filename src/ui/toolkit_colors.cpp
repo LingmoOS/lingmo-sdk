@@ -47,6 +47,7 @@ static void addClassicColors(ColorMixer& mixer, const Theme& theme)
     mixer[ColorId::ComboBoxBackgroundPressed] = dark ? lighter(ColorId::ComboBoxBackground, 1.1)
                                                      : darker(ColorId::ComboBoxBackground, 1.2);
     mixer[ColorId::ComboBoxFocusBorder] = ColorId::Highlight;
+    mixer[ColorId::ComboBoxChevron] = ColorId::Text;
 
     mixer[ColorId::ToggleBackground] = ColorId::SecondBackground;
     mixer[ColorId::ToggleBackgroundChecked] = ColorId::Highlight;
@@ -174,6 +175,9 @@ static void addLiquidGlassColors(ColorMixer& mixer, const Theme& theme)
     mixer[ColorId::ComboBoxBackground] = dark ? kWhite.withAlpha(0.12) : kWhite.withAlpha(0.55);
     mixer[ColorId::ComboBoxBackgroundPressed] = dark ? kWhite.withAlpha(0.08) : kWhite.withAlpha(0.40);
     mixer[ColorId::ComboBoxFocusBorder] = ColorId::Highlight;
+    // The arrow is a hint, not the item: a step below the label, as it is in a
+    // menu. At full ink it competes with the text it is supposed to point at.
+    mixer[ColorId::ComboBoxChevron] = withAlpha(ColorId::Text, dark ? 0.70 : 0.65);
 
     // --- Checkbox / Radio ---
     mixer[ColorId::ToggleBackground] = dark ? kWhite.withAlpha(0.14) : kBlack.withAlpha(0.04);

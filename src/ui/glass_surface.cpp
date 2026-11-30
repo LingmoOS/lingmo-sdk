@@ -76,20 +76,25 @@ void paintGlassSurface(Painter& painter, const RectF& bounds, double radius, Cor
     }
 
     // The edge is light, not a frame: a bright band hugging the border from
-    // inside, strongest along the top, with no dark contour — the shadow
-    // outside already separates the surface from the page. The band inside it
-    // darkens by a few levels, which is the glass's thickness.
+    // inside, strongest along the top, and nothing else. A second, darker line
+    // a couple of pixels in was tried as the glass's thickness, and it is the
+    // reason a pop-up button read as a field with a white outline: two parallel
+    // lines a hair apart are a border, however faint either one is. The shadow
+    // outside is what separates the surface from the page; the surface itself
+    // ends at the light.
     const double rimAlpha = state.enabled ? (state.pressed ? 0.30 : (state.hover > 0 ? 0.62 : 0.50))
                                           : 0.20;
+    // White on a dark fill is already contrast: the same band that is ten levels
+    // over a pale surface is a hundred over a near-black one, and reads as a
+    // grey border drawn round the control. The dark theme's edge therefore
+    // carries a third of the light, which is the weight the segmented plate and
+    // the tab bar already use.
+    const double rimScale = theme.darkMode ? 0.32 : 1.0;
     painter.strokeLitRim(bounds.adjusted(0.75, 0.75, -0.75, -0.75),
                          std::max(0.0, radius - 0.75),
-                         Color{255, 255, 255, uint8_t(rimAlpha * 255)},
-                         Color{255, 255, 255, uint8_t(rimAlpha * 0.55 * 255)},
+                         Color{255, 255, 255, uint8_t(rimAlpha * rimScale * 255)},
+                         Color{255, 255, 255, uint8_t(rimAlpha * rimScale * 0.55 * 255)},
                          1.5);
-    painter.strokeRoundedRect(bounds.adjusted(2.5, 2.5, -2.5, -2.5),
-                              std::max(0.0, radius - 2.5),
-                              Color{0, 0, 0, uint8_t(theme.darkMode ? 18 : 10)},
-                              painter.borderWidth(1), corners);
 }
 
 void paintGlassWell(Painter& painter, const RectF& bounds, double radius, Corners corners,

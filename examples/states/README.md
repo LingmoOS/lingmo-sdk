@@ -23,6 +23,9 @@ The capture runs on the headless platform and writes, at 2× scale:
 | `states-classic-press.png` | The same button pressed, the ripple caught halfway out |
 | `states-glass-idle.png` | The page in the Glass style |
 | `states-glass-press.png` | Glass, pressed |
+| `states-glass-combo-hover.png` | The pointer on the dropdown trigger: the surface catches light |
+| `states-glass-combo-open.png` | The trigger with its list open: held down, ringed outside |
+| `states-glass-combo-open-list.png` | The list itself, a window of its own, grabbed beside it |
 
 The pointer states go through `TestInput`, the same path a real pointer takes,
 and the frames advance by fixed steps, so the ripple lands at the same phase
@@ -53,7 +56,13 @@ build/examples/lingmo-sdk-states --dark     # Dark
   `docs/design-language.md` §3.
 - The Glass button's edge was a uniform stroke while its comment promised a
   top-lit rim: a white line has nothing to be bright against on a 251 surface
-  either, so the edge is now a dark contour with the lit rim inside it.
+  either, so the edge became a dark contour with the lit rim inside it. That
+  was wrong in the other direction, and the dropdown is where it showed: two
+  parallel lines a couple of pixels apart are a border, so the trigger read as
+  a text field with a white outline. The contour is gone again; the surface
+  ends at the light, and the shadow outside separates it from the page. The
+  dark theme scales that light to a third, where white over a near-black fill
+  is contrast enough to draw the outline on its own.
 - `--dark` and `--glass` were ignored together with `--capture`; they now
   apply to captures too, which is how the dark screenshots get made.
 - The switch, slider, checkbox and radio had no light model at all: a flat
@@ -117,3 +126,10 @@ build/examples/lingmo-sdk-states --dark     # Dark
   real shadow and no contour, and neither draws a stroke — the fields took the
   same two steps for the same reason, which is why the page reads as one
   material rather than two.
+- The dropdown answered nothing: `pointerEnter()` and `pointerLeave()` set a
+  flag without asking for a repaint, so the trigger stayed exactly the same
+  under the pointer — the `glass-combo-hover` capture is the pair that shows
+  it. Its chevron was also the label's ink at 16px, heavier than the item it
+  points at; it takes a secondary colour now. And focus drew a 1px accent
+  border on the trigger where a button draws a 2px ring outside itself, which
+  read as a blue outline rather than as focus; the trigger uses the ring.

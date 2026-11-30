@@ -50,7 +50,7 @@ constexpr uint64_t kMs = 1000000;
 // Detail for viewing a control's edge light and its ripple.
 constexpr double kScale = 2.0;
 
-enum class Mode { Idle, Hover, Press };
+enum class Mode { Idle, Hover, Press, ComboHover, ComboOpen };
 
 // The page: one row per control family, plus the controls the pointer and the
 // keyboard work. `group` owns the radio group the rows point at.
@@ -60,6 +60,7 @@ struct Page
     std::shared_ptr<ButtonGroup> group;
     Button *hero = nullptr;
     Button *focused = nullptr;
+    ComboBox *combo = nullptr;
     double height = 0;
 };
 
@@ -169,7 +170,12 @@ Page buildPage()
     heading(body, "选择");
     Row *choices = row(body);
     choices->addChild<SegmentedControl>(std::vector<std::string>{"Day", "Week", "Month"});
-    choices->addChild<ComboBox>(std::vector<std::string>{"自动", "浅色", "深色"});
+    page.combo = choices->addChild<ComboBox>(std::vector<std::string>{"自动", "浅色", "深色"});
+    // The resting, the hovered and the disabled trigger, side by side: a
+    // pop-up button that is greyed or that shows no hover is a dead control.
+    Row *pickers = row(body);
+    pickers->addChild<ComboBox>(std::vector<std::string>{"英文", "中文"});
+    pickers->addChild<ComboBox>(std::vector<std::string>{"禁用"})->setEnabled(false);
 
     heading(body, "文本");
     SearchField *search = body->addChild<SearchField>("搜索");
@@ -212,12 +218,30 @@ bool render(const std::string &path, const Theme &theme, Mode mode)
         page.focused->setFocus(FocusReason::Keyboard);
 
     if (mode != Mode::Idle) {
-        const RectF hero = page.hero->geometry();
-        const PointF centre = page.hero->parent()->mapToWindow(
-                {hero.x + hero.width / 2, hero.y + hero.height / 2});
+        // The dropdown's own states: hover, and the list open with the trigger
+        // held down. Both go through the pointer, as a person would.
+        View *target = page.hero;
+        if (mode == Mode::ComboHover || mode == Mode::ComboOpen)
+            target = page.combo;
+        const RectF box = target->geometry();
+        const PointF centre = target->parent()->mapToWindow(
+                {box.x + box.width / 2, box.y + box.height / 2});
         TestInput::movePointer(window, centre);
         // Past the 110ms hover and its easing.
         window.grab(kFrameNs + 200 * kMs);
+        if (mode == Mode::ComboOpen) {
+            TestInput::click(window, centre);
+            const Image shot = window.grab(kFrameNs + 420 * kMs);
+            // The list is a window of its own, so the page shows the trigger
+            // held down and the list is grabbed beside it.
+            for (Window *other : Application::instance()->windows()) {
+                if (other == &window || other->size().width <= 0 || other->size().height <= 0)
+                    continue;
+                other->grab(kFrameNs + 420 * kMs)
+                        .savePng(path.substr(0, path.size() - 4) + "-list.png");
+            }
+            return shot.savePng(path);
+        }
         if (mode == Mode::Press) {
             TestInput::press(window, centre);
             // The next frame anchors the 220ms ripple, so the capture below
@@ -252,6 +276,8 @@ int capture(const std::string &directory)
     shot("classic-press", light, Mode::Press);
     shot("glass-idle", glass, Mode::Idle);
     shot("glass-press", glass, Mode::Press);
+    shot("glass-combo-hover", glass, Mode::ComboHover);
+    shot("glass-combo-open", glass, Mode::ComboOpen);
 
     Theme::setCurrent(light);
     return failures ? 1 : 0;

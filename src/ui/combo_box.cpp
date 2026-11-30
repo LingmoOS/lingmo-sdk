@@ -30,6 +30,8 @@ static constexpr double kChevron = 16;
 static constexpr double kIcon = 22;
 // Half the small spacing between the box and its list.
 static constexpr double kMenuGap = 3;
+// How far outside the trigger the focus ring sits, as a button's.
+static constexpr double kFocusInset = 3;
 
 // An editable box's field, as FishUI's contentItem: a bare text input.
 class ComboBox::EditField : public TextField
@@ -309,7 +311,9 @@ void ComboBox::layout()
     // A disabled combo box greys its text and arrow; the label
     // fades on its own, the arrow as far.
     m_label->setColor(enabled ? theme.text : theme.disabledText);
-    m_chevron->setColor(enabled ? theme.text : theme.disabledText);
+    // The arrow is a hint, not the content: it sits a step below the label, as
+    // a menu's does, so the eye reads the current item first.
+    m_chevron->setColor(enabled ? color(ColorId::ComboBoxChevron) : theme.disabledText);
     m_chevron->setOpacity(enabled ? 1 : 0.6);
     m_icon->setOpacity(enabled ? 1 : 0.6);
 }
@@ -331,16 +335,19 @@ void ComboBox::paint(Painter& painter)
     if (theme.controlStyle == 1) {
         // The trigger is a lifted surface like a button's, drawn by the same
         // material: the frame behind it, blurred, a veil for legibility and a
-        // lit edge. The accent replaces the light while the box has the focus
-        // or its list is open — the box's state, not the glass's.
-        std::optional<Color> accent;
-        if (enabled && (focused || open))
-            accent = color(ColorId::ComboBoxFocusBorder);
+        // lit edge. An open list keeps the trigger down — the list belongs to
+        // it — and the focus is the same ring a button draws, outside the
+        // shape, rather than a coloured border on it.
         paintGlassSurface(painter, localRect(), theme.smallRadius, themeCorners(),
-                          {.enabled = enabled, .pressed = m_pressed, .hover = m_hovered ? 1.0 : 0.0,
-                           .accent = accent},
+                          {.enabled = enabled, .pressed = m_pressed || open,
+                           .hover = m_hovered ? 1.0 : 0.0},
                           color(enabled && !m_field && m_pressed ? ColorId::ComboBoxBackgroundPressed
                                                                  : ColorId::ComboBoxBackground));
+        if (enabled && (focused || open)) {
+            painter.strokeRoundedRect(localRect().adjusted(-kFocusInset, -kFocusInset, kFocusInset, kFocusInset),
+                                      theme.smallRadius + kFocusInset, color(ColorId::ComboBoxFocusBorder),
+                                      painter.borderWidth(2), themeCorners());
+        }
     } else {
         const Color background = color(enabled && !m_field && m_pressed ? ColorId::ComboBoxBackgroundPressed
                                                                         : ColorId::ComboBoxBackground);
@@ -386,11 +393,13 @@ void ComboBox::openMenu(bool fromKeyboard)
 void ComboBox::pointerEnter()
 {
     m_hovered = true;
+    requestPaint();
 }
 
 void ComboBox::pointerLeave()
 {
     m_hovered = false;
+    requestPaint();
 }
 
 void ComboBox::pointerPress(const PointerEvent& event)
