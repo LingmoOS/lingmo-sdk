@@ -1,3 +1,24 @@
+lingmo-sdk (5.1.14+lingmo5u1) unstable; urgency=medium
+
+  * Make the tab bar a track with a plate in it, instead of a white veil under
+    a white plate. In light mode its tray was 50% white, which on a light page
+    is the page's own colour; the plate's shadow was transparent; and the 1px
+    dark contour round the plate was the only thing separating the two. That
+    reads as a white sticker with a grey outline, and the more so the wider the
+    control.
+  * The tray is now a well: black 3.5% in light mode, white 7% in dark, the
+    same order as a field's and a track's. The plate takes a real shadow
+    (3.0 sigma, black 12% in light) and no contour; its edge is light alone,
+    and in dark mode only a hint, where a full-strength rim on a plate a few
+    levels above the tray turned into an outline.
+  * The tray loses its strokes as well: a dark one all the way round plus a lit
+    one framed the whole bar and put a second line beside the plate's edge.
+  * Give the tab style a 4px plate inset rather than the capsule's 2px: at two
+    pixels a plate's corner nearly touches the tray's and the gap reads
+    unevenly, which is what a capsule avoids by being a capsule.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 13:10:00 +0800
+
 lingmo-sdk (5.1.13+lingmo5u1) unstable; urgency=medium
 
   * Give SearchField's glyphs the placeholder's colour. They defaulted to the

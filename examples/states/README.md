@@ -110,3 +110,10 @@ build/examples/lingmo-sdk-states --dark     # Dark
   at all, and focus is the ring outside it; `paintGlassWell()` holds both so
   the two fields cannot drift apart. The tracks keep their ramp, because a
   track is the one place the eye actually looks into the shape.
+- The tab bar was a white veil with a white plate on it, and in light mode the
+  veil was the page's own colour: the plate's shadow was transparent, so its
+  1px dark contour was the only edge it had. A white sticker with a grey
+  outline, more so the wider the bar. The tray is a well now, the plate has a
+  real shadow and no contour, and neither draws a stroke — the fields took the
+  same two steps for the same reason, which is why the page reads as one
+  material rather than two.

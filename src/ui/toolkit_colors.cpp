@@ -212,8 +212,11 @@ static void addLiquidGlassColors(ColorMixer& mixer, const Theme& theme)
     mixer[ColorId::SegmentedControlPlate] = dark ? kWhite.withAlpha(0.18) : kWhite.withAlpha(0.80);
     mixer[ColorId::SegmentedControlPlateShadow] = kBlack.withAlpha(dark ? 0.22 : 0.10);
     mixer[ColorId::SegmentedControlTextPressed] = withAlpha(ColorId::Text, 0.45);
-    mixer[ColorId::SegmentedTabBackground] = dark ? kWhite.withAlpha(0.07) : kWhite.withAlpha(0.50);
-    mixer[ColorId::SegmentedTabPlateShadow] = dark ? kBlack.withAlpha(0.14) : kTransparent;
+    // A tab bar is a well like a track, not a veil over the page: at 50% white
+    // it was the page's own colour, and the selected plate had nothing to sit
+    // in — it read as a white sticker with a grey outline.
+    mixer[ColorId::SegmentedTabBackground] = dark ? kWhite.withAlpha(0.07) : kBlack.withAlpha(0.035);
+    mixer[ColorId::SegmentedTabPlateShadow] = kBlack.withAlpha(dark ? 0.14 : 0.12);
 
     // --- Scroll bars ---
     mixer[ColorId::ScrollBarThumb] = dark ? kWhite.withAlpha(0.42) : kBlack.withAlpha(0.32);
