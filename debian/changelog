@@ -1,3 +1,24 @@
+lingmo-sdk (5.1.11+lingmo5u1) unstable; urgency=medium
+
+  * Move the glass surface into one implementation, ui/glass_surface.h:
+    paintGlassSurface() draws the backdrop, the veil over it, the shadow
+    outside the shape and the lit edge, and falls back to a solid fill where
+    there is no copy of the frame. Button and the ComboBox trigger now call it
+    instead of each carrying its own copy of the material, so the two agree by
+    construction rather than by review.
+  * Paint the backdrop copy over the glass views' own rects instead of the
+    whole window (collectBackdropRegion, two device pixels of outset). A window
+    with one small glass button pays for that button's area, not for a second
+    full paint; the parts of the copy nobody samples are never drawn.
+  * Give the ComboBox trigger the button's edge: 1.5px lit rim with a direction
+    and no dark contour, and the accent edge alone while the box has focus or
+    its list is open. Its 1px white line plus contour read as a frame next to
+    the button's glass.
+  * Drop the selected tab's dark contour for the same reason: the outer shadow
+    holds its silhouette, and the contour only outlined it.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 10:40:00 +0800
+
 lingmo-sdk (5.1.10+lingmo5u1) unstable; urgency=medium
 
   * Give the Glass button a backdrop to be glass over. Its fill was a white

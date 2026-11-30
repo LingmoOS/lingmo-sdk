@@ -4,6 +4,7 @@
 
 #include "ui/color_provider.h"
 #include "ui/combo_box.h"
+#include "ui/glass_surface.h"
 
 #include <algorithm>
 #include <cmath>
@@ -313,6 +314,13 @@ void ComboBox::layout()
     m_icon->setOpacity(enabled ? 1 : 0.6);
 }
 
+bool ComboBox::showsBackdrop() const
+{
+    // A field that types into the box paints its own well inside the trigger;
+    // only the trigger itself is glass.
+    return Theme::current().controlStyle == 1;
+}
+
 void ComboBox::paint(Painter& painter)
 {
     const Theme& theme = Theme::current();
@@ -321,33 +329,18 @@ void ComboBox::paint(Painter& painter)
     const bool focused = m_field ? m_field->hasFocus() : hasFocus();
 
     if (theme.controlStyle == 1) {
-        // Liquid Glass: a trigger lifts like a button — translucent fill, the
-        // shadow outside it, then a dark contour with the light on top. The
-        // accent edge replaces the contour while the menu is open or the field
-        // has focus, rather than being drawn inside a white frame.
-        const Color bg = color(enabled && !m_field && m_pressed ? ColorId::ComboBoxBackgroundPressed
-                                                                 : ColorId::ComboBoxBackground);
-        if (enabled)
-            painter.drawOuterShadow(localRect(), theme.smallRadius, 5,
-                                    Color{0, 0, 0, uint8_t(theme.darkMode ? 50 : 20)}, {0, 1},
-                                    themeCorners());
-        painter.fillRoundedRect(localRect(), theme.smallRadius, bg, themeCorners());
-        const RectF rim = localRect().adjusted(0.5, 0.5, -0.5, -0.5);
-        const double rimRadius = std::max(0.0, theme.smallRadius - 0.5);
-        if (enabled && (focused || open)) {
-            painter.strokeRoundedRect(rim, rimRadius, color(ColorId::ComboBoxFocusBorder),
-                                      painter.borderWidth(1), themeCorners());
-        } else {
-            painter.strokeRoundedRect(rim, rimRadius,
-                                      Color{0, 0, 0, uint8_t(enabled ? 18 : 8)},
-                                      painter.borderWidth(1), themeCorners());
-            const double rimA = enabled ? (m_pressed ? 0.16 : (m_hovered ? 0.30 : 0.22)) : 0.08;
-            painter.strokeLitRim(rim.adjusted(0.5, 0.5, -0.5, -0.5),
-                                 std::max(0.0, rimRadius - 0.5),
-                                 Color{255, 255, 255, uint8_t(std::min(1.0, rimA + 0.18) * 255)},
-                                 Color{0, 0, 0, uint8_t(rimA * 0.5 * 255)},
-                                 painter.borderWidth(1));
-        }
+        // The trigger is a lifted surface like a button's, drawn by the same
+        // material: the frame behind it, blurred, a veil for legibility and a
+        // lit edge. The accent replaces the light while the box has the focus
+        // or its list is open — the box's state, not the glass's.
+        std::optional<Color> accent;
+        if (enabled && (focused || open))
+            accent = color(ColorId::ComboBoxFocusBorder);
+        paintGlassSurface(painter, localRect(), theme.smallRadius, themeCorners(),
+                          {.enabled = enabled, .pressed = m_pressed, .hover = m_hovered ? 1.0 : 0.0,
+                           .accent = accent},
+                          color(enabled && !m_field && m_pressed ? ColorId::ComboBoxBackgroundPressed
+                                                                 : ColorId::ComboBoxBackground));
     } else {
         const Color background = color(enabled && !m_field && m_pressed ? ColorId::ComboBoxBackgroundPressed
                                                                         : ColorId::ComboBoxBackground);

@@ -447,20 +447,30 @@ const SkImage* Window::backdrop() const
     return m_backdrop ? m_backdrop->image.get() : nullptr;
 }
 
-// The views that show the frame through themselves ask for a copy of it
-// without them, which they sample and blur. It is painted once per frame, and
-// only when one of them is on screen: the pass doubles the window's painting.
-static bool hasBackdropView(const View* view)
+// The rects of the views that show the frame through themselves, in device
+// pixels. The copy is painted for those rects alone: a window with one small
+// glass button does not pay for a second paint of everything around it, and
+// the part of the copy nobody samples is never drawn.
+static void collectBackdropRegion(const View* view, double scale, SkRegion* region)
 {
     if (!view->isVisible())
-        return false;
-    if (view->showsBackdrop())
-        return true;
-    for (const auto& child : view->children()) {
-        if (hasBackdropView(child.get()))
-            return true;
+        return;
+    if (view->showsBackdrop()) {
+        const RectF local = view->localRect();
+        const PointF topLeft = view->mapToWindow(local.topLeft());
+        const PointF bottomRight = view->mapToWindow({local.x + local.width, local.y + local.height});
+        SkIRect rect;
+        rect.setLTRB(SkScalarFloorToInt(SkScalar(topLeft.x * scale)),
+                     SkScalarFloorToInt(SkScalar(topLeft.y * scale)),
+                     SkScalarCeilToInt(SkScalar(bottomRight.x * scale)),
+                     SkScalarCeilToInt(SkScalar(bottomRight.y * scale)));
+        rect.outset(2, 2);
+        region->op(rect, SkRegion::kUnion_Op);
+        // Its children are its content, not the backdrop behind it.
+        return;
     }
-    return false;
+    for (const auto& child : view->children())
+        collectBackdropRegion(child.get(), scale, region);
 }
 
 void Window::paintContent(SkCanvas* canvas, const SkRegion* region)
@@ -472,19 +482,28 @@ void Window::paintContent(SkCanvas* canvas, const SkRegion* region)
     if (m_toolTip)
         updateLayers(m_toolTip.get(), {}, canvas, &window);
 
-    // The frame without the glass, for the glass to show.
+    // The frame without the glass, for the glass to show: painted once per
+    // frame, and only over the glass views' own rects.
     m_backdrop.reset();
-    if (!m_paintingBackdrop && m_contentView && hasBackdropView(m_contentView.get())) {
+    SkRegion glass;
+    if (!m_paintingBackdrop && m_contentView) {
+        collectBackdropRegion(m_contentView.get(), m_scale, &glass);
+        if (m_overlay)
+            collectBackdropRegion(m_overlay.get(), m_scale, &glass);
+        if (m_toolTip)
+            collectBackdropRegion(m_toolTip.get(), m_scale, &glass);
+    }
+    if (!glass.isEmpty()) {
         if (sk_sp<SkSurface> surface = canvas->makeSurface(canvas->imageInfo())) {
             m_paintingBackdrop = true;
             SkCanvas* target = surface->getCanvas();
             target->clear(backgroundColor().argb());
             Painter backdropPainter(target, m_scale);
-            m_contentView->paintTree(backdropPainter, nullptr);
+            m_contentView->paintTree(backdropPainter, &glass);
             if (m_overlay)
-                m_overlay->paintTree(backdropPainter, nullptr);
+                m_overlay->paintTree(backdropPainter, &glass);
             if (m_toolTip)
-                m_toolTip->paintTree(backdropPainter, nullptr);
+                m_toolTip->paintTree(backdropPainter, &glass);
             m_paintingBackdrop = false;
             m_backdrop = std::make_shared<Backdrop>(Backdrop{surface->makeImageSnapshot()});
         }

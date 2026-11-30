@@ -56,6 +56,9 @@ public:
     bool acceptsPointer() const override { return true; }
     // An editable box's field takes the focus.
     bool acceptsFocus() const override { return !m_field; }
+    // The glass level shows the frame through the trigger, and is left out of
+    // the copy the window paints for it.
+    bool showsBackdrop() const override;
 
     // After the user picked an item.
     std::function<void(int index)> onActivated;

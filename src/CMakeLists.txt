@@ -85,6 +85,7 @@ set(LINGMO_TOOLKIT_PUBLIC_HEADERS
     ui/event.h
     ui/frame_client.h
     ui/geometry.h
+    ui/glass_surface.h
     ui/geometry_conversions.h
     ui/glyph_run.h
     ui/file_chooser.h
@@ -166,6 +167,7 @@ add_library(lingmo-sdk SHARED
     ui/font_fallback.cpp
     ui/frame_client.cpp
     ui/geometry.cpp
+    ui/glass_surface.cpp
     ui/glyph_run.cpp
     ui/file_chooser.cpp
     ui/file_drop_area.cpp

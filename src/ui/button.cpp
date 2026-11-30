@@ -11,24 +11,13 @@
 
 #include "ui/animation.h"
 #include "ui/color_provider.h"
+#include "ui/glass_surface.h"
 #include "ui/keys.h"
 #include "ui/label.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
 
 namespace Lingmo::ui {
-
-namespace {
-
-// Either end, by the amount: a state layer's two colours differ in alpha.
-Color mix(Color from, Color to, double amount)
-{
-    const double k = std::clamp(amount, 0.0, 1.0);
-    const auto step = [k](uint8_t a, uint8_t b) { return uint8_t(a + (b - a) * k + 0.5); };
-    return {step(from.r, to.r), step(from.g, to.g), step(from.b, to.b), step(from.a, to.a)};
-}
-
-} // namespace
 
 static constexpr double kMinimumWidth = 64;
 static constexpr double kMinimumHeight = 32;
@@ -101,57 +90,14 @@ void Button::paint(Painter& painter)
     const double radius = theme.mediumRadius;
 
     if (theme.controlStyle == 1) {
-        // Glass: the frame behind the button is what fills it. The window
-        // paints a copy of that frame without the glass (Window::Backdrop),
-        // and the button blurs its own part of it — the plate is the content
-        // under it, not a colour laid over it. What the glass adds is the tint
-        // that keeps text legible and the light on its edge.
-        Color tint = theme.darkMode ? Color{255, 255, 255, 14} : Color{0, 0, 0, 10};
-        if (m_pressed)
-            tint = theme.darkMode ? Color{255, 255, 255, 6} : Color{0, 0, 0, 26};
-        else if (m_hoverAmount > 0)
-            tint = mix(tint, theme.darkMode ? Color{255, 255, 255, 22} : Color{0, 0, 0, 4},
-                       m_hoverAmount);
-        if (!enabled)
-            tint = tint.withAlpha(tint.a / 255.0 * 0.5);
-
-        // The shadow stays outside the shape: the surface is translucent, and a
-        // shadow under it would show through as a grey body.
-        if (enabled)
-            painter.drawOuterShadow(bounds, radius, 8,
-                                    Color{0, 0, 0, uint8_t(theme.darkMode ? 70 : 22)}, {0, 2});
-
-        if (painter.backdrop()) {
-            // The blur the system gives regular glass: shapes behind stay
-            // shapes, words stop being words. Much more and the plate turns
-            // into a flat wash, which is what it was before it had a backdrop.
-            painter.drawBackdrop(bounds, radius, 12, themeCorners(), tint);
-        } else {
-            // No backdrop to show (the window has none, or a platform without
-            // offscreen surfaces): fall back to the solid glass colour, which
-            // is what the glass approximates when there is nothing behind.
-            Color surface = color(m_pressed ? ColorId::ButtonBackgroundPressed
-                                            : ColorId::ButtonBackground);
-            if (!enabled)
-                surface = surface.withAlpha(surface.a / 255.0 * 0.28);
-            painter.fillRoundedRect(bounds, radius, surface, themeCorners());
-            painter.fillRoundedRect(bounds, radius, tint, themeCorners());
-        }
-
-        // The edge is light, not a frame: a bright band hugging the border from
-        // inside, strongest along the top, with no dark contour — the shadow
-        // outside already separates the button from the page. The band inside
-        // it darkens by a few levels, which is the glass's thickness.
-        const double rimAlpha = enabled ? (m_pressed ? 0.30 : (m_hoverAmount > 0 ? 0.62 : 0.50)) : 0.20;
-        painter.strokeLitRim(bounds.adjusted(0.75, 0.75, -0.75, -0.75),
-                             std::max(0.0, radius - 0.75),
-                             Color{255, 255, 255, uint8_t(rimAlpha * 255)},
-                             Color{255, 255, 255, uint8_t(rimAlpha * 0.55 * 255)},
-                             1.5);
-        painter.strokeRoundedRect(bounds.adjusted(2.5, 2.5, -2.5, -2.5),
-                                  std::max(0.0, radius - 2.5),
-                                  Color{0, 0, 0, uint8_t(theme.darkMode ? 18 : 10)},
-                                  painter.borderWidth(1), themeCorners());
+        // Glass: the frame behind the button is what fills it, under a veil
+        // faint enough to keep the label off the content and a lit edge with no
+        // contour. The same material draws every lifting surface; see
+        // ui/glass_surface.h.
+        paintGlassSurface(painter, bounds, radius, themeCorners(),
+                          {.enabled = enabled, .pressed = m_pressed, .hover = m_hoverAmount},
+                          color(m_pressed ? ColorId::ButtonBackgroundPressed
+                                          : ColorId::ButtonBackground));
 
         // Ripple: a pulse at the touch, not a flood. A wash that spreads to
         // the ends has to stop somewhere, and on a plate this pale the place

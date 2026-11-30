@@ -93,3 +93,13 @@ build/examples/lingmo-sdk-states --dark     # Dark
   page for this: on a flat background a blurred backdrop and a flat fill are
   the same colour, and only content behind the glass shows whether the blur is
   real.
+- The material had one implementation, in the button. It is now
+  `paintGlassSurface()` in `ui/glass_surface.h`, and the button and the combo
+  box trigger both call it: the backdrop, the veil over it, the shadow outside
+  the shape, the lit edge and the solid fallback live in one place, and a
+  control differs from it only through `GlassSurfaceState`. A second control
+  copying the first would have drifted on the first edit — this page is where
+  that would have been noticed, and late.
+- The backdrop copy is painted over the glass views' rects alone
+  (`collectBackdropRegion()`), not the whole window, so the page above costs
+  what the three buttons and the band occupy rather than a second full frame.
