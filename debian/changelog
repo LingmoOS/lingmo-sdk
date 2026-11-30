@@ -1,3 +1,19 @@
+lingmo-sdk (5.1.18+lingmo5u1) unstable; urgency=medium
+
+  * examples/controls: a page for the controls the states page never showed —
+    a header's buttons and their group, a round image button, the window tab
+    bar, the sidebar, a settings row's choice, a list, a text area, dialog
+    buttons and a menu. --capture writes the page in both styles, and the menu
+    in the window of its own that it drops. Until now a change to a token or a
+    material was only ever looked at on the ten controls states carries.
+  * DialogButton::setDestructive(true) did nothing on a secondary button: the
+    flag only reached the fill of a primary one, and a secondary button keeps
+    its plain background, so "Delete" drew exactly the button "Cancel" draws.
+    The label takes DestructiveAction now, as macOS does; a primary destructive
+    button keeps the red fill it already had.
+
+ -- Lingmo OS Team <team@lingmo.org>  Tue, 01 Dec 2026 00:20:00 +0800
+
 lingmo-sdk (5.1.17+lingmo5u1) unstable; urgency=medium
 
   * The lit rim ended in a cap: strokeLitRim() drew the top edge and the bottom

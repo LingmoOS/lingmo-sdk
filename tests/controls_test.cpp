@@ -12,6 +12,7 @@
 #include "ui/button.h"
 #include "ui/check_box.h"
 #include "ui/combo_box.h"
+#include "ui/dialog_window.h"
 #include "ui/header_button.h"
 #include "ui/icon.h"
 #include "ui/image.h"
@@ -540,6 +541,35 @@ TEST(ControlsTest, GlassComboBoxRingsTheTriggerFromOutside)
         EXPECT_GT(ring.b, ring.r);
     }
     Theme::setCurrent(original);
+}
+
+// A destructive dialog button that is not the default one has no fill of its
+// own, so the only place it can say so is its text; the flag used to change
+// nothing anyone could see.
+TEST(ControlsTest, DestructiveDialogButtonSaysSoInItsText)
+{
+    Window window;
+    window.setBackgroundColor(Color::rgb(0xFFFFFF));
+    DialogButton* button = host(window, std::make_unique<DialogButton>("Delete"));
+    const RectF bounds = button->geometry();
+    const PointF origin = button->parent()->mapToWindow({bounds.x, bounds.y});
+    const auto ink = [&window, bounds, origin] {
+        const Image image = window.grab();
+        Color darkest{255, 255, 255, 255};
+        for (int y = 0; y < int(bounds.height); ++y) {
+            for (int x = 0; x < int(bounds.width); ++x) {
+                const Color pixel = image.pixel(int(origin.x) + x, int(origin.y) + y);
+                if (pixel.r + pixel.g + pixel.b < darkest.r + darkest.g + darkest.b)
+                    darkest = pixel;
+            }
+        }
+        return darkest;
+    };
+    const Color plain = ink();
+    button->setDestructive(true);
+    const Color destructive = ink();
+    EXPECT_NE(plain.argb(), destructive.argb());
+    EXPECT_GT(int(destructive.r), int(destructive.b) + 20);
 }
 
 // A disabled combo box: its text is the disabled text colour at 0.6.
