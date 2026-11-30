@@ -1,3 +1,18 @@
+lingmo-sdk (5.1.17+lingmo5u1) unstable; urgency=medium
+
+  * The lit rim ended in a cap: strokeLitRim() drew the top edge and the bottom
+    edge as two separate arcs with one flat colour each, so the light ran out at
+    mid-height on both sides of every control, in a round cap — a bright dot,
+    and then a side with nothing on it. The light looked cut off, because it
+    was.
+  * The rim is one stroke round the whole shape now, coloured by a vertical
+    gradient: full along the top and the turns under it, given up down the sides
+    by a little past halfway, and the bottom's shade rising to meet it. Nothing
+    on the edge begins or ends.
+  * Painter grows strokePath(path, gradient, width) for it.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 20:35:00 +0800
+
 lingmo-sdk (5.1.16+lingmo5u1) unstable; urgency=medium
 
   * The glass edge was lit all the way round: strokeLitRim() was given a bottom

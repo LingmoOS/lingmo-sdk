@@ -64,7 +64,10 @@ build/examples/lingmo-sdk-states --dark     # Dark
   dark theme scales that light to a third, where white over a near-black fill
   is contrast enough to draw the outline on its own. And the light does not
   close: the bottom of the edge is a shade, not a second white line, so the
-  plate is lit from above rather than from both sides.
+  plate is lit from above rather than from both sides. Nor does it stop: the
+  rim is one stroke round the shape on a vertical gradient, because two arcs
+  with flat colours end in caps at mid-height — a bright dot, then a side with
+  nothing on it, which is what "the light is cut off" looks like.
 - `--dark` and `--glass` were ignored together with `--capture`; they now
   apply to captures too, which is how the dark screenshots get made.
 - The switch, slider, checkbox and radio had no light model at all: a flat
