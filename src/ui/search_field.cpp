@@ -49,6 +49,11 @@ SearchField::SearchField(std::string placeholder)
 {
     setPlaceholder(std::move(placeholder));
     setFrameVisible(false);
+    // The glyphs are the placeholder's colour, not the label's: a magnifier
+    // drawn in full ink beside a placeholder at 40% reads as a foreign mark,
+    // and the eye goes to it first. macOS keeps both at the same secondary.
+    m_search->setColor(ColorId::TextFieldPlaceholder);
+    m_clear->setColor(ColorId::TextFieldPlaceholder);
     m_clear->setVisible(false);
     updateMargins();
 }
@@ -61,8 +66,12 @@ void SearchField::setFill(std::optional<ColorRecipe> fill)
 
 void SearchField::setGlyphColor(std::optional<ColorRecipe> color)
 {
-    m_search->setColor(color);
-    m_clear->setColor(color);
+    // None is the field's own colour, which is the placeholder's: clearing an
+    // override has to come back here rather than to the label's ink.
+    const std::optional<ColorRecipe> ink =
+        color ? color : std::optional<ColorRecipe>(ColorId::TextFieldPlaceholder);
+    m_search->setColor(ink);
+    m_clear->setColor(ink);
 }
 
 void SearchField::setIconMetrics(double inset, double gap, double hitMargin)

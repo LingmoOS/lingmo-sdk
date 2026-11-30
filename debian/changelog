@@ -1,3 +1,15 @@
+lingmo-sdk (5.1.13+lingmo5u1) unstable; urgency=medium
+
+  * Give SearchField's glyphs the placeholder's colour. They defaulted to the
+    label's ink while the placeholder sat at 40%, so a search pill drew a black
+    magnifier next to a pale word: two different semantics in one control, and
+    the eye went to the mark first. macOS keeps both at the same secondary, and
+    so does this; setGlyphColor() still overrides, and clearing the override
+    (none) returns to that placeholder colour rather than to the label's ink,
+    which is what it used to fall back to.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 12:05:00 +0800
+
 lingmo-sdk (5.1.12+lingmo5u1) unstable; urgency=medium
 
   * Flatten the Glass text field and search field. Both drew a well the way a
