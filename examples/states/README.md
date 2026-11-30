@@ -83,3 +83,13 @@ build/examples/lingmo-sdk-states --dark     # Dark
   layer over the whole surface, and the ripple is a pulse at the touch — the
   height of the button, thinning as it grows — so there is no rim to read.
   Dark mode takes the same pulse in the other direction, as light.
+- The Glass button had no backdrop to be glass over. Its fill was a white
+  veil, which is what a frosted *panel* looks like, not Liquid Glass: the frame
+  measured 251 on a 245 page, while an iOS 26 glass capsule on white measures
+  240–243, i.e. *darker* than the page. The button now paints the frame behind
+  itself: the window renders one copy of the content without the glass
+  (`Window::Backdrop`), and the button blurs its own part of it at 12 logical
+  pixels and lays a 10/255 tint over that. The `玻璃压在内容上` band is on the
+  page for this: on a flat background a blurred backdrop and a flat fill are
+  the same colour, and only content behind the glass shows whether the blur is
+  real.

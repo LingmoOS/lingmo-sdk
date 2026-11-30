@@ -132,6 +132,18 @@ public:
     // An Image, 0xAARRGGBB words not premultiplied, the same way.
     void drawImage(const Image& image, const RectF& rect);
 
+    // The frame's content under the controls that show it through, without
+    // those controls: what the window painted before them, in device pixels
+    // from the window's origin. Not owned — the window keeps it alive for the
+    // frame.
+    void setBackdrop(const SkImage* backdrop) { m_backdrop = backdrop; }
+    const SkImage* backdrop() const { return m_backdrop; }
+    // The backdrop under `rect` (logical, as this painter draws it), blurred by
+    // `sigma` logical pixels and clipped to the rounded shape, with `tint` laid
+    // over it. A control that shows the frame through itself draws this where
+    // it would otherwise fill.
+    void drawBackdrop(const RectF& rect, double radius, double sigma, Corners corners, Color tint);
+
     // Paths are antialiased and not snapped; widths are logical.
     void fillPath(const Path& path, Color color);
     void fillPath(const Path& path, const LinearGradient& gradient);
@@ -152,6 +164,7 @@ private:
     };
 
     SkCanvas* m_canvas;
+    const SkImage* m_backdrop = nullptr;
     double m_scale;
     PointF m_offset;
     double m_opacity = 1;

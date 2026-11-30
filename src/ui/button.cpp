@@ -86,6 +86,13 @@ void Button::enabledChanged()
     requestPaint();
 }
 
+bool Button::showsBackdrop() const
+{
+    // Only the glass level lets the frame through; the solid level paints its
+    // own surface and stays part of the backdrop.
+    return Theme::current().controlStyle == 1;
+}
+
 void Button::paint(Painter& painter)
 {
     const Theme& theme = Theme::current();
@@ -94,51 +101,57 @@ void Button::paint(Painter& painter)
     const double radius = theme.mediumRadius;
 
     if (theme.controlStyle == 1) {
-        // Liquid Glass: a translucent surface that lifts its backdrop instead
-        // of tinting it, with an edge highlight.
-        Color surface = color(ColorId::ButtonBackground);
+        // Glass: the frame behind the button is what fills it. The window
+        // paints a copy of that frame without the glass (Window::Backdrop),
+        // and the button blurs its own part of it — the plate is the content
+        // under it, not a colour laid over it. What the glass adds is the tint
+        // that keeps text legible and the light on its edge.
+        Color tint = theme.darkMode ? Color{255, 255, 255, 14} : Color{0, 0, 0, 10};
         if (m_pressed)
-            surface = color(ColorId::ButtonBackgroundPressed);
+            tint = theme.darkMode ? Color{255, 255, 255, 6} : Color{0, 0, 0, 26};
         else if (m_hoverAmount > 0)
-            surface = mix(surface, color(ColorId::ButtonBackgroundHovered), m_hoverAmount);
+            tint = mix(tint, theme.darkMode ? Color{255, 255, 255, 22} : Color{0, 0, 0, 4},
+                       m_hoverAmount);
         if (!enabled)
-            surface = surface.withAlpha(surface.a / 255.0 * 0.28);
+            tint = tint.withAlpha(tint.a / 255.0 * 0.5);
 
-        // The shadow is kept outside the shape: the surface is translucent
-        // enough to show what lies under it, and a shadow under it would read
-        // as a grey body rather than as a shadow. It is light, because the
-        // surface already sits above the page: the shadow only has to say how
-        // far it floats.
+        // The shadow stays outside the shape: the surface is translucent, and a
+        // shadow under it would show through as a grey body.
         if (enabled)
             painter.drawOuterShadow(bounds, radius, 8,
-                                    Color{0, 0, 0, uint8_t(theme.darkMode ? 60 : 16)}, {0, 2});
+                                    Color{0, 0, 0, uint8_t(theme.darkMode ? 70 : 22)}, {0, 2});
 
-        painter.fillRoundedRect(bounds, radius, surface, themeCorners());
+        if (painter.backdrop()) {
+            // The blur the system gives regular glass: shapes behind stay
+            // shapes, words stop being words. Much more and the plate turns
+            // into a flat wash, which is what it was before it had a backdrop.
+            painter.drawBackdrop(bounds, radius, 12, themeCorners(), tint);
+        } else {
+            // No backdrop to show (the window has none, or a platform without
+            // offscreen surfaces): fall back to the solid glass colour, which
+            // is what the glass approximates when there is nothing behind.
+            Color surface = color(m_pressed ? ColorId::ButtonBackgroundPressed
+                                            : ColorId::ButtonBackground);
+            if (!enabled)
+                surface = surface.withAlpha(surface.a / 255.0 * 0.28);
+            painter.fillRoundedRect(bounds, radius, surface, themeCorners());
+            painter.fillRoundedRect(bounds, radius, tint, themeCorners());
+        }
 
-        // Pressed, in light mode, the surface cannot get any darker by taking
-        // less white: the page under it is what is left, and that is only a few
-        // levels below the plate. The press is a state layer instead — one flat
-        // wash, no edge anywhere, which is what the ripple alone could not give.
-        if (enabled && m_pressed && !theme.darkMode)
-            painter.fillRoundedRect(bounds, radius, Color{0, 0, 0, 14}, themeCorners());
-
-        // The edge, in the order light falls on it: a dark contour outermost to
-        // hold the silhouette, then the lit top rim against it, then the shaded
-        // bottom. A bright surface gives a white line nothing to be bright
-        // against, so the contour comes first and the light sits inside it.
-        const RectF rimRect = bounds.adjusted(0.5, 0.5, -0.5, -0.5);
-        const double rimRadius = std::max(0.0, radius - 0.5);
-        const double rimAlpha = enabled ? (m_pressed ? 0.18 : (m_hoverAmount > 0 ? 0.32 + m_hoverAmount * 0.12 : 0.24)) : 0.10;
-        painter.strokeRoundedRect(rimRect, rimRadius,
-                                  Color{0, 0, 0, uint8_t(enabled ? 18 : 8)},
+        // The edge is light, not a frame: a bright band hugging the border from
+        // inside, strongest along the top, with no dark contour — the shadow
+        // outside already separates the button from the page. The band inside
+        // it darkens by a few levels, which is the glass's thickness.
+        const double rimAlpha = enabled ? (m_pressed ? 0.30 : (m_hoverAmount > 0 ? 0.62 : 0.50)) : 0.20;
+        painter.strokeLitRim(bounds.adjusted(0.75, 0.75, -0.75, -0.75),
+                             std::max(0.0, radius - 0.75),
+                             Color{255, 255, 255, uint8_t(rimAlpha * 255)},
+                             Color{255, 255, 255, uint8_t(rimAlpha * 0.55 * 255)},
+                             1.5);
+        painter.strokeRoundedRect(bounds.adjusted(2.5, 2.5, -2.5, -2.5),
+                                  std::max(0.0, radius - 2.5),
+                                  Color{0, 0, 0, uint8_t(theme.darkMode ? 18 : 10)},
                                   painter.borderWidth(1), themeCorners());
-
-        const RectF litRect = rimRect.adjusted(0.5, 0.5, -0.5, -0.5);
-        painter.strokeLitRim(litRect, std::max(0.0, rimRadius - 0.5),
-                             Color{255, 255, 255, uint8_t(std::min(1.0, rimAlpha + 0.22) * 255)},
-                             // The shade follows the state: a pressed or disabled button
-                             // must not keep the edge weight of one at rest.
-                             Color{0, 0, 0, uint8_t(rimAlpha * 0.35 * 255)}, painter.borderWidth(1));
 
         // Ripple: a pulse at the touch, not a flood. A wash that spreads to
         // the ends has to stop somewhere, and on a plate this pale the place

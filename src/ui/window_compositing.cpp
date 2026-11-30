@@ -415,6 +415,9 @@ void View::paintTree(Painter& painter, const SkRegion* region)
 
 void View::paintContent(Painter& painter, const SkRegion* region)
 {
+    // The views that show the frame through themselves are not part of it.
+    if (const Window* owner = window(); owner && owner->paintingBackdrop() && showsBackdrop())
+        return;
     painter.save();
     painter.translate(m_geometry.topLeft());
     if (m_clipsChildren) {
@@ -434,6 +437,32 @@ void View::paintContent(Painter& painter, const SkRegion* region)
     painter.restore();
 }
 
+struct Window::Backdrop
+{
+    sk_sp<SkImage> image;
+};
+
+const SkImage* Window::backdrop() const
+{
+    return m_backdrop ? m_backdrop->image.get() : nullptr;
+}
+
+// The views that show the frame through themselves ask for a copy of it
+// without them, which they sample and blur. It is painted once per frame, and
+// only when one of them is on screen: the pass doubles the window's painting.
+static bool hasBackdropView(const View* view)
+{
+    if (!view->isVisible())
+        return false;
+    if (view->showsBackdrop())
+        return true;
+    for (const auto& child : view->children()) {
+        if (hasBackdropView(child.get()))
+            return true;
+    }
+    return false;
+}
+
 void Window::paintContent(SkCanvas* canvas, const SkRegion* region)
 {
     const SkIRect window = SkIRect::MakeWH(canvas->imageInfo().width(), canvas->imageInfo().height());
@@ -443,9 +472,29 @@ void Window::paintContent(SkCanvas* canvas, const SkRegion* region)
     if (m_toolTip)
         updateLayers(m_toolTip.get(), {}, canvas, &window);
 
+    // The frame without the glass, for the glass to show.
+    m_backdrop.reset();
+    if (!m_paintingBackdrop && m_contentView && hasBackdropView(m_contentView.get())) {
+        if (sk_sp<SkSurface> surface = canvas->makeSurface(canvas->imageInfo())) {
+            m_paintingBackdrop = true;
+            SkCanvas* target = surface->getCanvas();
+            target->clear(backgroundColor().argb());
+            Painter backdropPainter(target, m_scale);
+            m_contentView->paintTree(backdropPainter, nullptr);
+            if (m_overlay)
+                m_overlay->paintTree(backdropPainter, nullptr);
+            if (m_toolTip)
+                m_toolTip->paintTree(backdropPainter, nullptr);
+            m_paintingBackdrop = false;
+            m_backdrop = std::make_shared<Backdrop>(Backdrop{surface->makeImageSnapshot()});
+        }
+    }
+
     const auto paintInside = [&](SkCanvas* target) {
         target->clear(backgroundColor().argb());
         Painter painter(target, m_scale);
+        if (const SkImage* under = backdrop())
+            painter.setBackdrop(under);
         m_contentView->paintTree(painter, region);
         if (m_overlay)
             m_overlay->paintTree(painter, region);

@@ -27,6 +27,7 @@
 #include "ui/keys.h"
 #include "ui/label.h"
 #include "ui/layout.h"
+#include "ui/painter.h"
 #include "ui/progress_bar.h"
 #include "ui/search_field.h"
 #include "ui/segmented_control.h"
@@ -77,6 +78,46 @@ Row *row(Column *column)
     return line;
 }
 
+// Content under glass: a band of colour and light with the glass control on
+// top of it. On a flat page the backdrop and the page are the same colour, so
+// a glass control looks like a plain pill; here the button has something to
+// show through itself, which is the whole point of the material.
+class GlassOverContent : public View
+{
+public:
+    GlassOverContent()
+    {
+        m_button = addChild<Button>("玻璃压在内容上");
+    }
+
+    SizeF sizeHint() const override { return {0, 92}; }
+
+protected:
+    void layout() override
+    {
+        const RectF bounds = localRect();
+        m_button->setGeometry({std::round((bounds.width - 200) / 2), 30, 200, 32});
+    }
+
+    void paint(Painter& painter) override
+    {
+        const RectF bounds = localRect();
+        painter.fillRoundedRect(bounds, 12,
+                                LinearGradient::vertical(bounds, Color{0x2F, 0x6B, 0xFF},
+                                                         Color{0xB4, 0x3F, 0xD8}),
+                                Corners::Circular);
+        // Bands stand in for text and pictures: a blur has to have something to
+        // blur, and a flat fill would look the same blurred or not.
+        const Color ink{255, 255, 255, 150};
+        painter.fillRoundedRect({24, 16, 320, 10}, 5, ink, Corners::Circular);
+        painter.fillRoundedRect({24, 34, 520, 10}, 5, ink.withAlpha(0.5), Corners::Circular);
+        painter.fillRoundedRect({24, 66, 240, 10}, 5, ink.withAlpha(0.75), Corners::Circular);
+    }
+
+private:
+    Button* m_button = nullptr;
+};
+
 Page buildPage()
 {
     Page page;
@@ -97,6 +138,8 @@ Page buildPage()
     Row *rippleRow = row(body);
     page.hero = rippleRow->addChild<Button>("按住看涟漪");
     page.hero->setLayoutHints({.fillWidth = true});
+
+    body->addChild<GlassOverContent>()->setLayoutHints({.fillWidth = true});
 
     heading(body, "开关");
     Row *toggles = row(body);

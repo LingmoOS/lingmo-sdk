@@ -20,6 +20,7 @@
 #include "include/core/SkPathBuilder.h"
 #include "include/core/SkRRect.h"
 #include "include/effects/SkGradient.h"
+#include "include/effects/SkImageFilters.h"
 
 #include "ui/icon_loader.h"
 #include "ui/image.h"
@@ -340,6 +341,36 @@ void Painter::drawSmoothRectangle(const RectF& rect, double radius, Color fill, 
 void Painter::fillEllipse(const RectF& rect, Color color)
 {
     m_canvas->drawOval(toSkRect(deviceRect(rect)), makePaint(color, m_opacity, true));
+}
+
+void Painter::drawBackdrop(const RectF& rect, double radius, double sigma, Corners corners,
+                           Color tint)
+{
+    if (!m_backdrop || rect.width <= 0 || rect.height <= 0)
+        return;
+    const Rect dst = deviceRect(rect);
+    if (dst.width <= 0 || dst.height <= 0)
+        return;
+
+    // Sampled one device pixel to one, so the blur's sigma is the only scale
+    // the backdrop goes through: the window's pixels are already the frame's.
+    const SkRect source = SkRect::MakeXYWH(SkScalar(dst.x), SkScalar(dst.y),
+                                           SkScalar(dst.width), SkScalar(dst.height));
+    SkPaint paint;
+    paint.setAlphaf(float(m_opacity));
+    paint.setAntiAlias(true);
+    if (sigma > 0) {
+        paint.setImageFilter(SkImageFilters::Blur(SkScalar(sigma * m_scale),
+                                                  SkScalar(sigma * m_scale), nullptr));
+    }
+    save();
+    clipRoundedRect(rect, radius, corners);
+    m_canvas->drawImageRect(m_backdrop, source, toSkRect(dst),
+                            SkSamplingOptions(SkFilterMode::kLinear), &paint,
+                            SkCanvas::kFast_SrcRectConstraint);
+    if (tint.a > 0)
+        fillRoundedRect(rect, radius, tint, corners);
+    restore();
 }
 
 void Painter::drawShadow(const RectF& rect, double radius, double sigma, Color color,

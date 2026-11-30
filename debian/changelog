@@ -1,3 +1,24 @@
+lingmo-sdk (5.1.10+lingmo5u1) unstable; urgency=medium
+
+  * Give the Glass button a backdrop to be glass over. Its fill was a white
+    veil, which is a frosted panel rather than Liquid Glass: measured, the
+    button read 251 on a 245 page while an iOS 26 glass capsule on white reads
+    240-243, darker than the page and with no outline. The window now paints
+    one copy of the frame without the glass controls (Window::Backdrop), and a
+    control that shows it through itself samples its own part, blurs it by 12
+    logical pixels (Painter::drawBackdrop) and lays a faint tint over it: light
+    mode black 10/255, dark mode white 14/255.
+  * Add View::showsBackdrop(), false by default and overridden by Button in the
+    glass level. The backdrop pass runs only when a visible view asks for one,
+    and leaves those views and their children out of the copy, so a window
+    without glass paints what it painted before.
+  * Keep a solid fallback where no offscreen surface is available, and say so:
+    without a backdrop the control is an approximation, not the material.
+  * Add the glass-over-content band to the state page, since a backdrop over a
+    flat page is indistinguishable from a flat fill.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 09:05:00 +0800
+
 lingmo-sdk (5.1.9+lingmo5u1) unstable; urgency=medium
 
   * Rework the Glass button's ripple. A filled circle can only darken a plate
