@@ -103,3 +103,10 @@ build/examples/lingmo-sdk-states --dark     # Dark
 - The backdrop copy is painted over the glass views' rects alone
   (`collectBackdropRegion()`), not the whole window, so the page above costs
   what the three buttons and the band occupy rather than a second full frame.
+- The fields were drawn as if they were tracks: an 8-level ramp, a dark top
+  edge and a lit bottom one. At 40px by a thousand that is a trench, not an
+  input — the top edge sat 22 levels under the fill. A field is now one flat
+  fill (16/255 of black in light mode, 18/255 of white in dark) with no edge
+  at all, and focus is the ring outside it; `paintGlassWell()` holds both so
+  the two fields cannot drift apart. The tracks keep their ramp, because a
+  track is the one place the eye actually looks into the shape.

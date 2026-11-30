@@ -1,3 +1,21 @@
+lingmo-sdk (5.1.12+lingmo5u1) unstable; urgency=medium
+
+  * Flatten the Glass text field and search field. Both drew a well the way a
+    track is drawn — an 8-level vertical ramp, a dark 1px top edge and a lit
+    1px bottom one — which on a 40px-high box a thousand pixels wide reads as a
+    trench rather than as somewhere to type. A field is now one thin flat fill
+    (light mode black 16/255, dark mode white 18/255, about fifteen levels
+    under the page, the same as iOS's 12% field fill), with no outline and no
+    directional light; focus adds the 2px accent ring and a shadow outside and
+    changes nothing inside.
+  * Add paintGlassWell() to ui/glass_surface.h, so the other family has one
+    implementation too: the fill and the focus ring were copied in both fields,
+    and the ring's geometry is now shared rather than repeated.
+  * Keep the directional light where the eye looks into the shape: the switch
+    and slider tracks and the progress bar are unchanged.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 11:20:00 +0800
+
 lingmo-sdk (5.1.11+lingmo5u1) unstable; urgency=medium
 
   * Move the glass surface into one implementation, ui/glass_surface.h:

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "ui/color_provider.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
 
@@ -89,6 +90,22 @@ void paintGlassSurface(Painter& painter, const RectF& bounds, double radius, Cor
                               std::max(0.0, radius - 2.5),
                               Color{0, 0, 0, uint8_t(theme.darkMode ? 18 : 10)},
                               painter.borderWidth(1), corners);
+}
+
+void paintGlassWell(Painter& painter, const RectF& bounds, double radius, Corners corners,
+                    Color fill, bool focused)
+{
+    const Theme& theme = Theme::current();
+    // The shadow, only on focus: at rest a field is part of the page, and a
+    // shadow would say it is a plate lying on top of it.
+    if (focused)
+        painter.drawOuterShadow(bounds, radius, 6,
+                                Color{0, 0, 0, uint8_t(theme.darkMode ? 50 : 22)}, {0, 1}, corners);
+    painter.fillRoundedRect(bounds, radius, fill, corners);
+    if (focused) {
+        painter.drawRoundedRect(bounds.adjusted(-2, -2, 2, 2), {radius, -2, corners},
+                                Color{0, 0, 0, 0}, 2, color(ColorId::TextFieldFocusRing));
+    }
 }
 
 } // namespace Lingmo::ui

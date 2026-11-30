@@ -38,4 +38,14 @@ struct GlassSurfaceState
 void paintGlassSurface(Painter& painter, const RectF& bounds, double radius, Corners corners,
                        const GlassSurfaceState& state, Color fallback);
 
+// A field: the other family, and the opposite of the one above. Its fill is
+// flat — no directional light, no outline — because a field is not a groove
+// the eye looks into; it is a place on the page where text goes. A bevel on a
+// box this wide (a 40px row, thirteen hundred across) reads as a trench. The
+// only edge it ever has is the accent ring outside it while it holds the
+// keyboard, and that ring is what makes the focus visible, so the two fields
+// draw it here rather than each in its own way.
+void paintGlassWell(Painter& painter, const RectF& bounds, double radius, Corners corners,
+                    Color fill, bool focused);
+
 } // namespace Lingmo::ui
