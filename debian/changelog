@@ -1,3 +1,20 @@
+lingmo-sdk (5.1.16+lingmo5u1) unstable; urgency=medium
+
+  * The glass edge was lit all the way round: strokeLitRim() was given a bottom
+    colour at 55% of the top's white, so a plate had a white line under it as
+    well as over it. On a pale page that bottom line is the *most* visible part
+    of the edge, because the drop shadow sits in the pixel right below it: the
+    plate read as a bevel lit from both sides, not as something lit from above.
+  * The bottom is now the far end of the same light — a hairline of black 3.5%
+    in light mode, and in dark the same white at 45%, where a shade over a
+    near-black fill has nothing to darken. The top keeps its 0.50 and the dark
+    theme its 0.32 scale.
+  * This is not the all-round contour the material forbids: it is one side of a
+    directional edge, and with the white line gone it is what gives the plate a
+    bottom at all.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 30 Nov 2026 18:55:00 +0800
+
 lingmo-sdk (5.1.15+lingmo5u1) unstable; urgency=medium
 
   * The combo box trigger read as a text field with a white outline, and the

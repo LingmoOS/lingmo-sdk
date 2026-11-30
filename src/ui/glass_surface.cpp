@@ -90,11 +90,23 @@ void paintGlassSurface(Painter& painter, const RectF& bounds, double radius, Cor
     // carries a third of the light, which is the weight the segmented plate and
     // the tab bar already use.
     const double rimScale = theme.darkMode ? 0.32 : 1.0;
+    // The light has a direction, so the rim cannot close. The top carries it;
+    // the bottom gets the other end of the same light — a shade. Lighting the
+    // bottom as well drew a white line under the plate, and because the drop
+    // shadow darkens the pixel just below it, that line was the *most* visible
+    // part of the edge on a pale page: the plate read as a bevel, lit from both
+    // sides, rather than as something lit from above. A dark hairline is not the
+    // all-round contour this material must not have — it is one side of a
+    // directional edge, and it is what gives the plate a bottom.
+    // The dark theme keeps a dim white there instead: over a near-black fill a
+    // shade has nothing to darken.
+    const Color bottom = theme.darkMode
+        ? Color{255, 255, 255, uint8_t(rimAlpha * rimScale * 0.45 * 255)}
+        : Color{0, 0, 0, uint8_t(rimAlpha * rimScale * 0.07 * 255)};
     painter.strokeLitRim(bounds.adjusted(0.75, 0.75, -0.75, -0.75),
                          std::max(0.0, radius - 0.75),
                          Color{255, 255, 255, uint8_t(rimAlpha * rimScale * 255)},
-                         Color{255, 255, 255, uint8_t(rimAlpha * rimScale * 0.55 * 255)},
-                         1.5);
+                         bottom, 1.5);
 }
 
 void paintGlassWell(Painter& painter, const RectF& bounds, double radius, Corners corners,

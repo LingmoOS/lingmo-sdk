@@ -62,7 +62,9 @@ build/examples/lingmo-sdk-states --dark     # Dark
   a text field with a white outline. The contour is gone again; the surface
   ends at the light, and the shadow outside separates it from the page. The
   dark theme scales that light to a third, where white over a near-black fill
-  is contrast enough to draw the outline on its own.
+  is contrast enough to draw the outline on its own. And the light does not
+  close: the bottom of the edge is a shade, not a second white line, so the
+  plate is lit from above rather than from both sides.
 - `--dark` and `--glass` were ignored together with `--capture`; they now
   apply to captures too, which is how the dark screenshots get made.
 - The switch, slider, checkbox and radio had no light model at all: a flat
