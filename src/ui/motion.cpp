@@ -98,6 +98,13 @@ Spring state()
     return effectsFast();
 }
 
+// Where the pointer's arrival makes something grow or lift, it is a size or a
+// position, and so a spatial move: `state` is the colour, this is the shape.
+Spring hover()
+{
+    return spatialFast();
+}
+
 // A ripple is a radius growing, which is spatial; it thins as it goes, so an
 // overshoot would show as a ring widening again.
 Spring ripple()

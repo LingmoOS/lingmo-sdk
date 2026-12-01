@@ -65,6 +65,7 @@ Spring effectsSlow();
 // What a control is doing — the only names a widget may use. Each maps onto a
 // primitive above; none is a number a widget may change.
 Spring state();        // a hover or press layer arriving
+Spring hover();        // a hover that moves something: a scale, a lift
 Spring ripple();       // a touch spreading out
 Spring rippleFade();   // and thinning away
 Spring selection();    // a selected plate travelling to its new item

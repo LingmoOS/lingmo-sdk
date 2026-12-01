@@ -84,6 +84,7 @@
 | 意图 | 原语 | 用在哪 |
 | --- | --- | --- |
 | `Motion::state()` | effectsFast | 悬停、按压状态层（按钮、下拉、头部按钮、分段项） |
+| `Motion::hover()` | spatialFast | 悬停时位置或尺寸变化：缩放、抬起（Dock 图标、工作台缩略图） |
 | `Motion::ripple()` | spatialFast | 涟漪扩散，半径 |
 | `Motion::rippleFade()` | effectsFast | 涟漪淡出 |
 | `Motion::selection()` | spatialFast | 选中板移动到新的那一项（分段控件、标签栏） |
@@ -95,7 +96,11 @@
 
 **循环不在这套里**。循环没有可以停靠的终点，弹簧无从收敛，所以 `Motion::indeterminate()` 与 `Motion::spin()` 仍是时长，曲线仍是 `Animation::Easing`——这是整套语言里仅有的两个时长。
 
-**与合成器的关系**。外壳（启动器、Dock、面板）用的是 `Lingmo::Scene::Motion`，参数化方式不同：它写 `response`（无阻尼周期，秒）与阻尼比，本处写 Material 公布的阻尼比与刚度。两者是同一族曲线，换算为 `response = 2π / √stiffness`；例如 `spatialFast` 的 1400 对应 0.168s、阻尼比 0.9。哪一层用哪种写法可以商量，但**两层的数值必须能互相换算**，否则桌面与控件会出现两种手感。
+**与合成器的关系**。外壳的渲染层（`lingmo-compositor/src/scene/motion.h`）有自己的弹簧，参数化方式不同：它写 `response`（无阻尼周期，秒）与阻尼比，本处写 Material 公布的阻尼比与刚度。两者是同一族曲线，换算为 `response = 2π / √stiffness`；外壳表里的六个原语就是按这个式子从本表算出来的，`tests/motion_tokens_test.cpp` 再逐项比对两张表——只改一边、忘了另一边，测试直接失败。
+
+外壳里凡是用 `ui::Animation` 的地方（状态栏托盘、Dock 图标、提示气泡、OSD、工作台、控制中心、登录与锁屏）已经直接写成 `ui::Motion` 的意图名，与本表的数值是同一份代码。通知中心原先自写的 380ms 贝塞尔 tween 也换成了弹簧（`Shell::Tween` 现在驱动 `Motion::Solver`）。窗口开关与切桌取 `spatialSlow`（整屏转移），关窗与面板取 `spatialDefault`，启动器格子的位移弹簧取 `selection`。
+
+仍是曲线的三处，理由各不相同，不得因为“统一”去动它们：录音与计时的脉冲（循环，没有终点）、登录失败的抖动（振荡，没有单一目标）、Dock 拖拽与启动器翻页（手势时间轴与 `outBack` 弹出，按键帧排布）。
 
 规则：
 
@@ -214,7 +219,7 @@
 
 | 阶段 | 内容 | 完成判据 |
 | --- | --- | --- |
-| 1 | ✅ `ui/motion.h`：两个轴、两个方案、六个原语与九个意图，控件全部改为引用；`Animation` 增加弹簧驱动（`setSpring`） | 源码中除两个循环外不再有裸时长（已满足） |
+| 1 | ✅ `ui/motion.h`：两个轴、两个方案、六个原语与十个意图，控件全部改为引用；`Animation` 增加弹簧驱动（`setSpring`） | 源码中除两个循环外不再有裸时长（已满足） |
 | 2 | `examples/gallery`：全控件全状态图鉴 + 抓图 | 三种背景下各出一套基准图 |
 | 3 | 涟漪子视图化，加入前沿弧与 `RippleWavefront` | 涟漪期间按钮重绘次数为 0 |
 | 4 | 把 23 处 `controlStyle` 分支逐步下沉到令牌 | 分支数单调下降 |

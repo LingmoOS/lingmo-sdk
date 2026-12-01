@@ -155,6 +155,7 @@ TEST(MotionTest, ControlIntentsFollowTheirAxis)
     EXPECT_DOUBLE_EQ(Motion::toggleColour().damping, 1.0);
     EXPECT_DOUBLE_EQ(Motion::mark().damping, 1.0);
     // Position and size: they may overshoot.
+    EXPECT_LT(Motion::hover().damping, 1.0);
     EXPECT_LT(Motion::ripple().damping, 1.0);
     EXPECT_LT(Motion::selection().damping, 1.0);
     EXPECT_LT(Motion::toggle().damping, 1.0);

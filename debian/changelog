@@ -15,7 +15,7 @@ lingmo-sdk (5.2.0+lingmo5u1) unstable; urgency=medium
     default — 0.2% overshoot, felt as weight, because a glass surface that
     bounces reads as a toy. Expressive is Material's own: the same springs,
     less damping, a 9.5% peak on the fastest one.
-  * Nine intents are the only names a widget may use: state, ripple,
+  * Ten intents are the only names a widget may use: state, hover, ripple,
     rippleFade, selection, toggle, toggleColour, mark, fade, sheet. Each maps
     onto one of six primitives; none is a number a widget may change.
   * Animation gained setSpring: the same class drives a spring or a loop, and
