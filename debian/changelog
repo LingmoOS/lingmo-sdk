@@ -1,3 +1,21 @@
+lingmo-sdk (5.1.19+lingmo5u1) unstable; urgency=medium
+
+  * The close, minimize and maximize buttons are one group now — one plate with
+    hairline dividers, as the toolbar's buttons already were. Three beads in a
+    row beside a title read as three more things on the header; a single plate
+    reads as one control. The row is 96 pixels wide rather than 98, because a
+    group has no gaps between its segments.
+  * HeaderButtonGroup takes its segment size (26 for glyphs, 32 for the window
+    controls) and can take a button of the caller's, so the maximize button
+    keeps swapping between "maximize" and "restore" while it sits in the group.
+  * The group draws its segments' hover and held states itself. A bead per
+    glyph inside a shared plate is a control laid on another control, which is
+    what the first attempt looked like. Segment corners are the theme's small
+    radius and their ends follow the plate's curve through a clip, so the middle
+    segment is a rounded rect rather than a circle.
+
+ -- Lingmo OS Team <team@lingmo.org>  Tue, 01 Dec 2026 11:40:00 +0800
+
 lingmo-sdk (5.1.18+lingmo5u1) unstable; urgency=medium
 
   * examples/controls: a page for the controls the states page never showed —

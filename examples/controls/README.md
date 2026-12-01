@@ -36,6 +36,12 @@ build/examples/lingmo-sdk-controls --dark     # Dark
 
 <kbd>Ctrl</kbd>+<kbd>Q</kbd> quits.
 
+The page opens with a card standing in for a window's surface, holding the real
+`WindowHeader`: the close, minimize and maximize buttons sit in it the way they
+sit in a window, on one plate with hairline dividers (`HeaderButtonGroup`), and
+the row of header controls below repeats them on their own so the group's hover
+and held states can be looked at without a window.
+
 ## What is not here
 
 - `ImageView`, `IconImage`, `FileDropArea`: they show content rather than take

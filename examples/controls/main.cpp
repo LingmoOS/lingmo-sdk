@@ -34,6 +34,7 @@
 #include "ui/text_area.h"
 #include "ui/theme.h"
 #include "ui/window.h"
+#include "ui/window_header.h"
 #include "ui/window_tab_bar.h"
 
 using namespace Lingmo::UI;
@@ -50,6 +51,7 @@ struct Page
     std::unique_ptr<View> root;
     std::unique_ptr<Menu> menu;
     Button *menuButton = nullptr;
+    HeaderButton *close = nullptr;
     double height = 0;
 };
 
@@ -78,6 +80,36 @@ Row *setting(Column *column, const std::string &text)
     return line;
 }
 
+// A window's chrome in a page: the real header, on a card standing in for the
+// window's surface, so the three controls can be judged where they live rather
+// than as three loose buttons.
+class HeaderPreview : public View
+{
+public:
+    HeaderPreview()
+    {
+        m_header = addChild<WindowHeader>(44);
+        Row *line = m_header->setContent<Row>();
+        line->setMargins(Margins{12, 0, 0, 0});
+        Label *title = line->addChild<Label>("设计规范 — 窗口标题");
+        title->setVerticallyCentered(true);
+    }
+
+    SizeF sizeHint() const override { return {0, 44}; }
+
+protected:
+    void layout() override { m_header->setGeometry(localRect()); }
+
+    void paint(Painter &painter) override
+    {
+        const RectF bounds = localRect();
+        painter.fillRoundedRect(bounds, 10, Theme::current().alternateBackground, themeCorners());
+    }
+
+private:
+    WindowHeader *m_header = nullptr;
+};
+
 Page buildPage()
 {
     Page page;
@@ -86,12 +118,17 @@ Page buildPage()
     root->setSpacing(14);
     Column *body = root.get();
 
-    // --- A window header's parts, out of the header ---
-    heading(body, "标题栏");
+    // --- A window's chrome ---
+    heading(body, "窗口头部");
+    body->addChild<HeaderPreview>()->setLayoutHints({.fillWidth = true});
+
+    heading(body, "标题栏控件");
     Row *header = row(body);
-    header->addChild<HeaderButton>("close");
-    header->addChild<HeaderButton>("minimize");
-    header->addChild<HeaderButton>("maximize");
+    // A window's three, on one plate as in the header itself.
+    HeaderButtonGroup *windowControls = header->addChild<HeaderButtonGroup>(32);
+    windowControls->addButton(std::make_unique<HeaderButton>("minimize", 32));
+    windowControls->addButton(std::make_unique<HeaderButton>("maximize", 32));
+    page.close = windowControls->addButton(std::make_unique<HeaderButton>("close", 32));
     header->addChild<HeaderButton>("menu")->setChecked(true);
     HeaderButtonGroup *group = header->addChild<HeaderButtonGroup>();
     group->addButton("search");
@@ -169,7 +206,9 @@ Page buildPage()
     return page;
 }
 
-bool grabPage(const std::string &path, const Theme &theme, bool openMenu)
+enum class Shot { Page, HoverClose, Menu };
+
+bool grabPage(const std::string &path, const Theme &theme, Shot shot)
 {
     Theme::setCurrent(theme);
     Window window;
@@ -183,7 +222,19 @@ bool grabPage(const std::string &path, const Theme &theme, bool openMenu)
     window.grab(kFrameNs);
     TestInput::setKeyboardFocus(window, true);
 
-    if (!openMenu)
+    if (shot == Shot::HoverClose) {
+        // The window controls' states are the group's: the pointer over one
+        // segment must light that segment, not a bead inside the plate.
+        const RectF bounds = page.close->geometry();
+        const PointF centre = page.close->parent()->mapToWindow(
+                {bounds.x + bounds.width / 2, bounds.y + bounds.height / 2});
+        TestInput::movePointer(window, centre);
+        // The frame the hover's fade starts from, then the fade past its end:
+        // one grab would show the move but not yet the state it began.
+        window.grab(kFrameNs + 200 * kMs);
+        return window.grab(kFrameNs + 420 * kMs).savePng(path);
+    }
+    if (shot == Shot::Page)
         return window.grab(kFrameNs + 420 * kMs).savePng(path);
 
     const RectF bounds = page.menuButton->geometry();
@@ -191,7 +242,7 @@ bool grabPage(const std::string &path, const Theme &theme, bool openMenu)
             {bounds.x + bounds.width / 2, bounds.y + bounds.height / 2});
     TestInput::movePointer(window, centre);
     TestInput::click(window, centre);
-    const Image shot = window.grab(kFrameNs + 300 * kMs);
+    const Image page_shot = window.grab(kFrameNs + 300 * kMs);
     // The menu is a window of its own, so it is grabbed beside the page.
     for (Window *other : Application::instance()->windows()) {
         if (other == &window || other->size().width <= 0 || other->size().height <= 0)
@@ -199,7 +250,7 @@ bool grabPage(const std::string &path, const Theme &theme, bool openMenu)
         other->grab(kFrameNs + 300 * kMs)
                 .savePng(path.substr(0, path.size() - 4) + "-menu.png");
     }
-    return shot.savePng(path);
+    return page_shot.savePng(path);
 }
 
 int capture(const std::string &directory)
@@ -209,17 +260,18 @@ int capture(const std::string &directory)
     glass.controlStyle = 1;
 
     int failures = 0;
-    const auto shot = [&](const char *name, const Theme &theme, bool menu) {
+    const auto shot = [&](const char *name, const Theme &theme, Shot which) {
         const std::string path = directory + "/controls-" + name + ".png";
-        if (!grabPage(path, theme, menu)) {
+        if (!grabPage(path, theme, which)) {
             fprintf(stderr, "lingmo-sdk-controls: cannot write %s\n", path.c_str());
             ++failures;
         }
     };
 
-    shot("classic", base, false);
-    shot("glass", glass, false);
-    shot("menu", glass, true);
+    shot("classic", base, Shot::Page);
+    shot("glass", glass, Shot::Page);
+    shot("hover", glass, Shot::HoverClose);
+    shot("menu", glass, Shot::Menu);
 
     Theme::setCurrent(base);
     return failures ? 1 : 0;
