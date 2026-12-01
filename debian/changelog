@@ -1,3 +1,21 @@
+lingmo-sdk (5.1.21+lingmo5u1) unstable; urgency=medium
+
+  * Applications installed by Flatpak were in no menu, and their icons were
+    missing: paths::dataDirectories() returned {"/usr/local/share",
+    "/usr/share"} outright. It never read XDG_DATA_DIRS, which is where a
+    session puts every other data directory, and Flatpak keeps its exported
+    entries, icons and MIME types in two of its own.
+  * It reads the variable now, with the pair it used to return as the default,
+    so a session that sets nothing sees exactly what it saw before.
+  * Flatpak's two export directories are added ahead of the rest, where
+    /etc/profile.d/flatpak.sh puts them, when they exist and the variable does
+    not name them: the shell is started by the display manager rather than by a
+    login shell, so that script may never have run.
+  * paths::dataHome() reads XDG_DATA_HOME for the same reason; unset, it is
+    ~/.local/share as before.
+
+ -- Lingmo OS Team <team@lingmo.org>  Tue, 01 Dec 2026 12:45:00 +0800
+
 lingmo-sdk (5.1.20+lingmo5u1) unstable; urgency=medium
 
   * NavigationButtons takes the segment size and the glyph size it was fixed
