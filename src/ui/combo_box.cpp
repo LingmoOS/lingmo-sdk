@@ -414,13 +414,11 @@ void ComboBox::animateHover(double target)
 
 void ComboBox::pointerEnter()
 {
-    m_hovered = true;
     animateHover(1);
 }
 
 void ComboBox::pointerLeave()
 {
-    m_hovered = false;
     animateHover(0);
 }
 

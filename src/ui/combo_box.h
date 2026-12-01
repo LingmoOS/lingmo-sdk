@@ -106,7 +106,6 @@ private:
     TextField* m_field = nullptr;
     ArrowArea* m_arrow = nullptr;
     bool m_allowComplete = true;
-    bool m_hovered = false;
     bool m_pressed = false;
     std::unique_ptr<Animation> m_hoverAnimation;
     double m_hoverAmount = 0;
