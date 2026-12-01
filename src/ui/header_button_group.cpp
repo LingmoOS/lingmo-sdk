@@ -27,6 +27,9 @@ HeaderButton* HeaderButtonGroup::addButton(std::string glyph, double glyphSize)
 {
     HeaderButton* button = addChild<HeaderButton>(std::string(), m_segment);
     button->setGlyph(std::move(glyph), glyphSize);
+    // The plate is the group's; a button that kept its own would draw a bead
+    // inside the plate the moment the pointer reached it.
+    button->setPlateVisible(false);
     m_buttons.push_back(button);
     return button;
 }

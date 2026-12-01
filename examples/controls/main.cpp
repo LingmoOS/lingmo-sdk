@@ -20,6 +20,7 @@
 #include "ui/button.h"
 #include "ui/dialog_window.h"
 #include "ui/header_button.h"
+#include "ui/navigation_buttons.h"
 #include "ui/header_button_group.h"
 #include "ui/keys.h"
 #include "ui/label.h"
@@ -52,6 +53,7 @@ struct Page
     std::unique_ptr<Menu> menu;
     Button *menuButton = nullptr;
     HeaderButton *close = nullptr;
+    HeaderButton *glyph = nullptr;
     double height = 0;
 };
 
@@ -129,9 +131,11 @@ Page buildPage()
     windowControls->addButton(std::make_unique<HeaderButton>("minimize", 32));
     windowControls->addButton(std::make_unique<HeaderButton>("maximize", 32));
     page.close = windowControls->addButton(std::make_unique<HeaderButton>("close", 32));
+    // Back and forward, the pair a file manager's header carries.
+    header->addChild<NavigationButtons>(32);
     header->addChild<HeaderButton>("menu")->setChecked(true);
     HeaderButtonGroup *group = header->addChild<HeaderButtonGroup>();
-    group->addButton("search");
+    page.glyph = group->addButton("search");
     group->addButton("list");
     group->addButton("grid");
     RoundImageButton *refresh = header->addChild<RoundImageButton>("refresh");
@@ -206,7 +210,7 @@ Page buildPage()
     return page;
 }
 
-enum class Shot { Page, HoverClose, Menu };
+enum class Shot { Page, HoverClose, HoverGlyph, Menu };
 
 bool grabPage(const std::string &path, const Theme &theme, Shot shot)
 {
@@ -231,6 +235,16 @@ bool grabPage(const std::string &path, const Theme &theme, Shot shot)
         TestInput::movePointer(window, centre);
         // The frame the hover's fade starts from, then the fade past its end:
         // one grab would show the move but not yet the state it began.
+        window.grab(kFrameNs + 200 * kMs);
+        return window.grab(kFrameNs + 420 * kMs).savePng(path);
+    }
+    if (shot == Shot::HoverGlyph) {
+        // A glyph button in a group has no plate of its own: the pointer must
+        // light the segment, not a bead laid on the plate.
+        const RectF bounds = page.glyph->geometry();
+        const PointF centre = page.glyph->parent()->mapToWindow(
+                {bounds.x + bounds.width / 2, bounds.y + bounds.height / 2});
+        TestInput::movePointer(window, centre);
         window.grab(kFrameNs + 200 * kMs);
         return window.grab(kFrameNs + 420 * kMs).savePng(path);
     }
@@ -271,6 +285,7 @@ int capture(const std::string &directory)
     shot("classic", base, Shot::Page);
     shot("glass", glass, Shot::Page);
     shot("hover", glass, Shot::HoverClose);
+    shot("hover-glyph", glass, Shot::HoverGlyph);
     shot("menu", glass, Shot::Menu);
 
     Theme::setCurrent(base);
