@@ -174,7 +174,7 @@ half4 main(float2 p) {
     float sd = roundRect(c, halfSize, r);
     float band = clamp(uBevel > 0.0 ? uBevel : r, 1.0, min(halfSize.x, halfSize.y));
 
-    float2 texel = mix(0.75, 2.5, clamp(1.0 + sd / band, 0.0, 1.0));
+    float2 texel = float2(mix(0.75, 2.5, clamp(1.0 + sd / band, 0.0, 1.0)));
     float3 refracted = 0.25 * (
         refractedAt(c, float2(0.375, -0.125), halfSize, r, band, texel) +
         refractedAt(c, float2(0.125, 0.375), halfSize, r, band, texel) +
