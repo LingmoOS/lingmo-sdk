@@ -14,6 +14,7 @@
 #include "ui/glass_surface.h"
 #include "ui/keys.h"
 #include "ui/label.h"
+#include "ui/motion.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
 
@@ -107,9 +108,11 @@ void Button::paint(Painter& painter)
         // it is gone before any rim can be read. The pressed colour above is
         // the state; this is only the touch.
         if (enabled && m_rippleOpacity > 0 && m_rippleProgress > 0) {
+            // A spring may pass its target; the pulse is capped at its reach.
+            const double progress = std::clamp(m_rippleProgress, 0.0, 1.0);
             const double reach = std::min(bounds.height * 1.2, bounds.width * 0.5);
-            const double rNow = std::max(1.0 / painter.scale(), reach * m_rippleProgress);
-            const double thin = std::pow(1.0 - m_rippleProgress, 1.5);
+            const double rNow = std::max(1.0 / painter.scale(), reach * progress);
+            const double thin = std::pow(1.0 - progress, 1.5);
             // A shadow on the light plate, light on the dark one: the pulse is
             // the touch, and on either surface it has to move away from it.
             const Color wave = theme.darkMode
@@ -140,10 +143,11 @@ void Button::paint(Painter& painter)
             if (stateOpacity > 0)
                 painter.fillRoundedRect(bounds, radius, theme.highlight.withAlpha(stateOpacity), themeCorners());
             if (m_rippleOpacity > 0 && m_rippleProgress > 0) {
+                const double progress = std::clamp(m_rippleProgress, 0.0, 1.0);
                 const double farX = std::max(m_rippleOrigin.x, bounds.width - m_rippleOrigin.x);
                 const double farY = std::max(m_rippleOrigin.y, bounds.height - m_rippleOrigin.y);
                 const double maxRadius = std::hypot(farX, farY);
-                const double radiusNow = std::max(1.0 / painter.scale(), maxRadius * m_rippleProgress);
+                const double radiusNow = std::max(1.0 / painter.scale(), maxRadius * progress);
                 painter.save();
                 painter.clipRoundedRect(bounds, radius, themeCorners());
                 painter.fillEllipse({m_rippleOrigin.x - radiusNow, m_rippleOrigin.y - radiusNow,
@@ -170,7 +174,7 @@ void Button::animateHover(double target)
     }
     if (!m_hoverAnimation) {
         m_hoverAnimation = std::make_unique<Animation>(window());
-        m_hoverAnimation->setEasing(Animation::Easing::OutCubic);
+        m_hoverAnimation->setSpring(Motion::state());
         m_hoverAnimation->onUpdate = [this](double value) {
             m_hoverAmount = value;
             requestPaint();
@@ -178,7 +182,6 @@ void Button::animateHover(double target)
     }
     const double from = m_hoverAmount;
     m_hoverAnimation->stop();
-    m_hoverAnimation->setDuration(std::chrono::milliseconds(110));
     m_hoverAnimation->onUpdate = [this, from, target](double value) {
         m_hoverAmount = from + (target - from) * value;
         requestPaint();
@@ -201,8 +204,7 @@ void Button::beginRipple(PointF origin)
     if (!m_rippleAnimation)
         m_rippleAnimation = std::make_unique<Animation>(window());
     m_rippleAnimation->stop();
-    m_rippleAnimation->setDuration(std::chrono::milliseconds(220));
-    m_rippleAnimation->setEasing(Animation::Easing::OutCubic);
+    m_rippleAnimation->setSpring(Motion::ripple());
     m_rippleAnimation->onUpdate = [this](double value) {
         m_rippleProgress = value;
         requestPaint();
@@ -225,8 +227,7 @@ void Button::fadeRipple()
     if (!m_rippleFadeAnimation)
         m_rippleFadeAnimation = std::make_unique<Animation>(window());
     m_rippleFadeAnimation->stop();
-    m_rippleFadeAnimation->setDuration(std::chrono::milliseconds(150));
-    m_rippleFadeAnimation->setEasing(Animation::Easing::OutCubic);
+    m_rippleFadeAnimation->setSpring(Motion::rippleFade());
     m_rippleFadeAnimation->onUpdate = [this, from](double value) {
         m_rippleOpacity = from * (1 - value);
         requestPaint();

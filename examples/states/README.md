@@ -19,7 +19,7 @@ The capture runs on the headless platform and writes, at 2× scale:
 | File | What it shows |
 | --- | --- |
 | `states-classic-idle.png` | Everything at rest; the focused button carries its ring |
-| `states-classic-hover.png` | The pointer on the wide button, past the 110ms hover |
+| `states-classic-hover.png` | The pointer on the wide button, past the hover spring |
 | `states-classic-press.png` | The same button pressed, the ripple caught halfway out |
 | `states-glass-idle.png` | The page in the Glass style |
 | `states-glass-press.png` | Glass, pressed |

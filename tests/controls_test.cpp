@@ -497,15 +497,21 @@ TEST(ControlsTest, GlassComboBoxAnswersThePointer)
         window.setBackgroundColor(Color::rgb(0xFFFFFF));
         ComboBox* box = host(window, std::make_unique<ComboBox>(std::vector<std::string>{"Never", "Every Day"}));
         const RectF bounds = box->geometry();
-        const auto fill = [&window, bounds] {
-            return window.grab().pixel(int(bounds.x + 6), int(bounds.y + bounds.height / 2));
+        // Every read is a later frame: the hover is a spring, so the frame it
+        // is placed on shows nothing and the next one has it nearly home.
+        uint64_t frame = 1000000000;
+        const auto fill = [&window, &frame, bounds] {
+            frame += 400 * 1000000;
+            return window.grab(frame).pixel(int(bounds.x + 6), int(bounds.y + bounds.height / 2));
         };
         const Color rest = fill();
         TestInput::movePointer(window, {bounds.x + 20, bounds.y + bounds.height / 2});
+        fill();
         const Color hovered = fill();
         // Lighter, not darker: the surface catches light as the pointer nears.
         EXPECT_GT(hovered.r + hovered.g + hovered.b, rest.r + rest.g + rest.b);
         TestInput::leavePointer(window);
+        fill();
         EXPECT_EQ(fill(), rest);
     }
     Theme::setCurrent(original);

@@ -14,6 +14,7 @@
 
 #include "ui/animation.h"
 #include "ui/icon_loader.h"
+#include "ui/motion.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
 #include "ui/window.h"
@@ -162,8 +163,7 @@ void HeaderButton::animateHover(double target)
     }
     if (!m_hoverAnimation) {
         m_hoverAnimation = std::make_unique<Animation>(window());
-        m_hoverAnimation->setDuration(std::chrono::milliseconds(110));
-        m_hoverAnimation->setEasing(Animation::Easing::OutCubic);
+        m_hoverAnimation->setSpring(Motion::state());
     }
     const double from = m_hoverAmount;
     m_hoverAnimation->stop();

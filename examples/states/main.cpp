@@ -227,33 +227,34 @@ bool render(const std::string &path, const Theme &theme, Mode mode)
         const PointF centre = target->parent()->mapToWindow(
                 {box.x + box.width / 2, box.y + box.height / 2});
         TestInput::movePointer(window, centre);
-        // Past the 110ms hover and its easing.
+        // The frame that anchors the hover spring; it settles about a quarter
+        // of a second after it, which the capture below is well past.
         window.grab(kFrameNs + 200 * kMs);
         if (mode == Mode::ComboOpen) {
             TestInput::click(window, centre);
-            const Image shot = window.grab(kFrameNs + 420 * kMs);
+            const Image shot = window.grab(kFrameNs + 800 * kMs);
             // The list is a window of its own, so the page shows the trigger
             // held down and the list is grabbed beside it.
             for (Window *other : Application::instance()->windows()) {
                 if (other == &window || other->size().width <= 0 || other->size().height <= 0)
                     continue;
-                other->grab(kFrameNs + 420 * kMs)
+                other->grab(kFrameNs + 800 * kMs)
                         .savePng(path.substr(0, path.size() - 4) + "-list.png");
             }
             return shot.savePng(path);
         }
         if (mode == Mode::Press) {
             TestInput::press(window, centre);
-            // The next frame anchors the 220ms ripple, so the capture below
+            // The next frame anchors the ripple spring, so the capture below
             // catches it halfway out rather than already filling the button.
             window.grab(kFrameNs + 260 * kMs);
             // The wavefront is a ring that dims as it travels: 40ms into the
-            // 220ms sweep is where it reads most clearly.
+            // sweep is where it reads most clearly.
             return window.grab(kFrameNs + 300 * kMs).savePng(path);
         }
     }
 
-    return window.grab(kFrameNs + 420 * kMs).savePng(path);
+    return window.grab(kFrameNs + 800 * kMs).savePng(path);
 }
 
 int capture(const std::string &directory)

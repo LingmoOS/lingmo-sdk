@@ -48,28 +48,61 @@
 
 ### 1.2 动效
 
-`ui::Animation` 提供 7 条曲线与 `loops`/`alternating`；合成器另有 `LauncherTween`（曲线函数指针 + 区间）与 `LauncherSpring`（临界阻尼）。以下数值为现值，应收进 `ui/motion.h` 的 `ui::Motion` 命名空间，控件不得自造时长。
+动效说**弹簧**，不说时长加曲线。参照 Material 3 Expressive 的动效物理：一个变化由阻尼与刚度描述，`ui/motion.h` 是唯一的出处，控件不得自造时长、曲线或阻尼。
 
-| 令牌 | 时长 | 曲线 | 现值出处 | 用途 |
+一个弹簧有三个性质，正是控件需要的：会被中断（中途改目标，从当前位置和当前速度接着走，不回到起点）、有质量（过了目标再回来）、与刷新率无关（按帧间隔积分，不按帧数）。
+
+**两个轴**，控件必须先想清楚自己在哪个轴上：
+
+| 轴 | 管什么 | 能不能超调 | 理由 |
+| --- | --- | --- | --- |
+| 空间 spatial | 位置、尺寸、圆角、旋转 | 可以 | 有质量的物体越过目标再回来，才像物体 |
+| 效果 effects | 颜色、不透明度 | 绝不 | 不透明度超过 1 是一次闪白，颜色冲过终点是一次跳色 |
+
+效果的弹簧在两个方案里完全相同：表现力属于运动，不属于颜色。
+
+**两个方案**，由产品设置一次（`Motion::setScheme`），控件不参与：
+
+| 方案 | 峰值超调 | 用途 |
+| --- | --- | --- |
+| `Standard`（默认） | 0.2% | 桌面要的是分量，不是弹跳。玻璃材质本身安静，回弹会把它读成玩具 |
+| `Expressive` | 9.5%（最快档） | Material 自己的默认。应用想要更活泼的语气时整体切换，不改任何控件 |
+
+**三个速度档**与六个原语。实测值以 60Hz 采样、位移误差 0.5% 内视为到位：
+
+| 原语 | 标准档 阻尼/刚度 | 到位 | 表达档 阻尼/刚度 | 到位 |
 | --- | --- | --- | --- | --- |
-| `Motion::hover` | 110ms | OutCubic | `button.cpp:176`、`header_button.cpp:152` | 悬停状态层 |
-| `Motion::pressIn` | 90ms | OutQuad | **新增** | 按下反馈，须快于悬停，手指不可等待 |
-| `Motion::ripple` | 220ms | OutCubic | `button.cpp:199` | 涟漪扩散 |
-| `Motion::rippleFade` | 150ms | OutCubic | `button.cpp:223` | 涟漪淡出，与扩散串行 |
-| `Motion::wavefront` | 220ms | OutCubic | **新增** | 前沿弧，与扩散同速，半径取 65% |
-| `Motion::toggleSlide` | 250ms | OutSine | `switch.cpp:43` | 开关滑块位移 |
-| `Motion::toggleColour` | 125ms | InOutCubic | `switch.cpp:50` | 开关轨道变色，与位移并行 |
-| `Motion::fade` | 250ms | Linear | `scroll_bar.cpp:22` | 滚动条淡入淡出 |
-| `Motion::toast` | 400ms | InOutQuad | `toast.cpp:24` | 轻提示进出 |
-| `Motion::indeterminate` | 1000ms | InOutCubic，`Infinite` + `alternating` | `progress_bar.cpp:43-47` | 不确定进度 |
-| `Motion::spin` | 1000ms | Linear，`Infinite` | `progress_bar.cpp:126-129` | 忙碌指示旋转，可调 |
+| `spatialFast` | 0.9 / 1400 | 233ms | 0.6 / 800 | 433ms，超调 8.3% |
+| `spatialDefault` | 0.9 / 700 | 300ms | 0.8 / 380 | 467ms，超调 1.0% |
+| `spatialSlow` | 0.9 / 300 | 417ms | 0.8 / 200 | 633ms，超调 1.1% |
+| `effectsFast` | 1.0 / 3800 | 200ms | 同左 | — |
+| `effectsDefault` | 1.0 / 1600 | 300ms | 同左 | — |
+| `effectsSlow` | 1.0 / 800 | 400ms | 同左 | — |
 
-曲线选择规则：
+**意图令牌**是控件唯一可以写的名字。每个意图映射到上面某个原语，映射本身是设计决定，控件不得绕开：
 
-1. 状态叠加与淡入淡出必须用 `OutCubic` 或其更快变体；不得用 `InOutCubic` 做瞬时反馈，中段减速会让点击迟滞。
-2. 需要“两端都慢”的位移（面板进出、展开收起）用 `InOutCubic`。
-3. 持续循环（进度、旋转）用 `Linear` 或 `InOutQuad`，不得用带回弹的曲线。
-4. 位置、尺寸这类有惯性的量应优先用 `LauncherSpring`；同时长的 tween 只用于标量淡变。
+| 意图 | 原语 | 用在哪 |
+| --- | --- | --- |
+| `Motion::state()` | effectsFast | 悬停、按压状态层（按钮、下拉、头部按钮、分段项） |
+| `Motion::ripple()` | spatialFast | 涟漪扩散，半径 |
+| `Motion::rippleFade()` | effectsFast | 涟漪淡出 |
+| `Motion::selection()` | spatialFast | 选中板移动到新的那一项（分段控件、标签栏） |
+| `Motion::toggle()` | spatialFast | 开关滑块位移 |
+| `Motion::toggleColour()` | effectsFast | 开关轨道变色，与位移并行起步 |
+| `Motion::mark()` | effectsFast | 勾号、单选圆点出现 |
+| `Motion::fade()` | effectsDefault | 滚动条淡入淡出、轻提示不透明度 |
+| `Motion::sheet()` | spatialDefault | 轻提示进场与退场位移 |
+
+**循环不在这套里**。循环没有可以停靠的终点，弹簧无从收敛，所以 `Motion::indeterminate()` 与 `Motion::spin()` 仍是时长，曲线仍是 `Animation::Easing`——这是整套语言里仅有的两个时长。
+
+规则：
+
+1. **颜色和不透明度只走 effects 轴。** 用空间弹簧去改不透明度，会在终点前冲过 1 再落回来，观感就是闪一下。
+2. **状态层用最快的档。** 指针不能跑在绘制前面；悬停开始到看得出变化，超过 100ms 就会被读成迟钝。
+3. **一个组件的连续值走一根弹簧。** 悬停中途移出，是改目标，不是重启动画；`Animation::start()` 会重置到起点，所以调用方要把当前值作为 `from` 传进插值式，位置才连续。
+4. **循环用 `Linear` 或 `InOutCubic`**，不得用带回弹的弹簧或曲线。
+5. **弹簧必须正好落位。** `Animation` 在判定到位时补发 `onUpdate(1.0)` 并停表，控件才会画回静止像素；否则截图与静止状态会差一点。
+6. **不得在控件里写 `setDuration`。** 除 `progress_bar.cpp` 的两个循环外，出现即违反本节。
 
 ### 1.3 材质
 
@@ -179,7 +212,7 @@
 
 | 阶段 | 内容 | 完成判据 |
 | --- | --- | --- |
-| 1 | `ui/motion.h`：把 1.2 节的数值收成常量，控件改为引用 | 源码中不再有裸时长字面量 |
+| 1 | ✅ `ui/motion.h`：两个轴、两个方案、六个原语与九个意图，控件全部改为引用；`Animation` 增加弹簧驱动（`setSpring`） | 源码中除两个循环外不再有裸时长（已满足） |
 | 2 | `examples/gallery`：全控件全状态图鉴 + 抓图 | 三种背景下各出一套基准图 |
 | 3 | 涟漪子视图化，加入前沿弧与 `RippleWavefront` | 涟漪期间按钮重绘次数为 0 |
 | 4 | 把 23 处 `controlStyle` 分支逐步下沉到令牌 | 分支数单调下降 |
@@ -195,3 +228,4 @@
 3. 列表行与菜单项是否使用涟漪。Material 在长列表上不启用涟漪，此处尚未定论。
 4. ~~浅色玻璃上的涟漪是“暗盘”，扩散结束时盘边留有直边~~：已改为“平铺按压状态层 + 触点脉冲”（第 3.9 条），盘边不复存在。仍待做的是真正的**前沿弧**：在浅色面上它只能是一道暗弧，需要径向渐变或按弧加权的描边，`Painter` 目前只有线性渐变；做出来之前，脉冲只承担“这里被按到了”，不承担方向。
 5. 是否引入统一的“海拔”概念（同一窗口内多层玻璃的层序）。当前禁止玻璃叠玻璃，尚无此需求。
+6. 动效尚未覆盖的两处：菜单与下拉面板的展开收起（`Menu`/`DropDownPopup` 直接出现，没有 `sheet()`），以及按压状态层（`m_pressed` 仍是布尔直切，而 Material 的 press 是更快的一档 effects 弹簧）。两者都要先定“面板从哪条边展开”，否则补动画只是给硬切加尾巴。

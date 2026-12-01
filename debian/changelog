@@ -1,3 +1,46 @@
+lingmo-sdk (5.2.0+lingmo5u1) unstable; urgency=medium
+
+  * Motion is one language now, in ui/motion.h, instead of a duration and a
+    curve chosen inside each control. A change is a spring, as in Material 3
+    Expressive: stiffness and damping, measured in behaviour rather than in
+    milliseconds. A spring is interruptible — retarget one mid-flight and it
+    carries on from where it is, with the speed it has — and it is driven by
+    the frame interval, so it does not run faster on a 144 Hz screen.
+  * Two axes, and a control has to know which one it is on. Spatial moves —
+    position, size, radius — may overshoot, the way an object with mass does.
+    Effects, meaning colour and opacity, never may: an opacity past 1 is a
+    flash and a colour past its end is a glitch. The effects springs are the
+    same in both schemes.
+  * Two schemes, set by the product rather than by a control. Standard is the
+    default — 0.2% overshoot, felt as weight, because a glass surface that
+    bounces reads as a toy. Expressive is Material's own: the same springs,
+    less damping, a 9.5% peak on the fastest one.
+  * Nine intents are the only names a widget may use: state, ripple,
+    rippleFade, selection, toggle, toggleColour, mark, fade, sheet. Each maps
+    onto one of six primitives; none is a number a widget may change.
+  * Animation gained setSpring: the same class drives a spring or a loop, and
+    reports exactly 1 when it settles, so a control that has finished paints
+    its resting pixels and a screenshot matches the still state.
+  * The ComboBox trigger's hover was a boolean: the plate jumped where a
+    button's eased in, on the same material, in the same window. It is a
+    measured amount now, on the same spring as every other hover.
+  * SegmentedControl's selected plate travels to its new item instead of
+    cutting, and each item's hover tint fades in and out of its own accord
+    rather than appearing under a pointer that has already left.
+  * CheckBox's tick and RadioButton's dot fade in as the plate fills, and are
+    simply there when code sets the value: a page loading its settings does
+    not animate at the user.
+  * A toast is now two springs, because it is two things: a place, which may
+    overshoot, and an opacity, which may not.
+  * The loops keep a duration and a curve — a loop has no end to settle at,
+    so a spring cannot drive it. Motion::indeterminate() and Motion::spin()
+    are the only two durations left in the toolkit.
+  * MotionTest covers the axes, both schemes, the settle times, the absence of
+    effects overshoot, the stability of one long frame and retargeting.
+
+ -- Lingmo OS Team <team@lingmo.org>  Tue, 01 Dec 2026 12:55:00 +0800
+
+
 lingmo-sdk (5.1.21+lingmo5u1) unstable; urgency=medium
 
   * Applications installed by Flatpak were in no menu, and their icons were

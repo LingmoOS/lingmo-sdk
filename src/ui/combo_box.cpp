@@ -13,10 +13,12 @@
 #include <unicode/uchar.h>
 #include <unicode/unistr.h>
 
+#include "ui/animation.h"
 #include "ui/icon.h"
 #include "ui/keys.h"
 #include "ui/label.h"
 #include "ui/menu.h"
+#include "ui/motion.h"
 #include "ui/painter.h"
 #include "ui/text_field.h"
 #include "ui/theme.h"
@@ -340,7 +342,7 @@ void ComboBox::paint(Painter& painter)
         // shape, rather than a coloured border on it.
         paintGlassSurface(painter, localRect(), theme.smallRadius, themeCorners(),
                           {.enabled = enabled, .pressed = m_pressed || open,
-                           .hover = m_hovered ? 1.0 : 0.0},
+                           .hover = m_hoverAmount},
                           color(enabled && !m_field && m_pressed ? ColorId::ComboBoxBackgroundPressed
                                                                  : ColorId::ComboBoxBackground));
         if (enabled && (focused || open)) {
@@ -390,16 +392,36 @@ void ComboBox::openMenu(bool fromKeyboard)
     requestPaint();
 }
 
+void ComboBox::animateHover(double target)
+{
+    if (!window()) {
+        m_hoverAmount = target;
+        requestPaint();
+        return;
+    }
+    const double from = m_hoverAmount;
+    if (!m_hoverAnimation) {
+        m_hoverAnimation = std::make_unique<Animation>(window());
+        m_hoverAnimation->setSpring(Motion::state());
+    }
+    m_hoverAnimation->stop();
+    m_hoverAnimation->onUpdate = [this, from, target](double value) {
+        m_hoverAmount = from + (target - from) * value;
+        requestPaint();
+    };
+    m_hoverAnimation->start();
+}
+
 void ComboBox::pointerEnter()
 {
     m_hovered = true;
-    requestPaint();
+    animateHover(1);
 }
 
 void ComboBox::pointerLeave()
 {
     m_hovered = false;
-    requestPaint();
+    animateHover(0);
 }
 
 void ComboBox::pointerPress(const PointerEvent& event)

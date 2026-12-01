@@ -10,9 +10,11 @@
 #include <cmath>
 
 #include "base/event_loop.h"
+#include "ui/animation.h"
 #include "ui/application.h"
 #include "ui/keys.h"
 #include "ui/label.h"
+#include "ui/motion.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
 
@@ -41,6 +43,37 @@ public:
 
     Label* label() const { return m_label; }
     bool acceptsFocus() const override { return true; }
+
+    // How strongly the tint under the pointer has come in.
+    double hoverAmount() const { return m_hover; }
+
+    // The tint arrives on the same spring as every other hover in the
+    // toolkit, and leaves the same way.
+    void animateHover(double target)
+    {
+        const bool running = m_hoverAnimation && m_hoverAnimation->isRunning();
+        if (running && target == m_hoverTo)
+            return;
+        if (!running && target == m_hover)
+            return;
+        m_hoverTo = target;
+        if (!m_control->window()) {
+            m_hover = target;
+            m_control->requestPaint();
+            return;
+        }
+        if (!m_hoverAnimation) {
+            m_hoverAnimation = std::make_unique<Animation>(m_control->window());
+            m_hoverAnimation->setSpring(Motion::state());
+            m_hoverAnimation->onUpdate = [this](double value) {
+                m_hover = m_hoverFrom + (m_hoverTo - m_hoverFrom) * value;
+                m_control->requestPaint();
+            };
+        }
+        m_hoverFrom = m_hover;
+        m_hoverAnimation->stop();
+        m_hoverAnimation->start();
+    }
 
 protected:
     void layout() override { m_label->setGeometry(localRect()); }
@@ -77,6 +110,10 @@ private:
 
     SegmentedControl* m_control;
     Label* m_label;
+    std::unique_ptr<Animation> m_hoverAnimation;
+    double m_hover = 0;
+    double m_hoverFrom = 0;
+    double m_hoverTo = 0;
 };
 
 SegmentedControl::SegmentedControl(std::vector<std::string> items, Style style)
@@ -104,6 +141,10 @@ void SegmentedControl::setItems(std::vector<std::string> items)
     }
     m_current = std::clamp(m_current, 0, std::max(0, int(m_segments.size()) - 1));
     m_pressed = -1;
+    // The buttons are new, so the plate has nowhere to travel from.
+    if (m_plateAnimation)
+        m_plateAnimation->stop();
+    m_plateAt = m_current;
     updateColors();
     requestLayout();
 }
@@ -113,6 +154,8 @@ void SegmentedControl::setCurrentIndex(int index)
     if (index < 0 || index >= int(m_segments.size()) || index == m_current)
         return;
     m_current = index;
+    animatePlate(double(index));
+    updateHover();
     requestPaint();
 }
 
@@ -167,9 +210,14 @@ SizeF SegmentedControl::sizeHint() const
 // Buttons without a width of their own get equal shares.
 RectF SegmentedControl::itemRect(size_t index) const
 {
+    return itemRectAt(double(index));
+}
+
+RectF SegmentedControl::itemRectAt(double index) const
+{
     const RectF inner = localRect().adjusted(padding(), padding(), -padding(), -padding());
     const double width = m_segments.empty() ? 0 : inner.width / double(m_segments.size());
-    return {inner.x + width * double(index), inner.y, width, inner.height};
+    return {inner.x + width * index, inner.y, width, inner.height};
 }
 
 int SegmentedControl::itemAt(PointF point) const
@@ -224,17 +272,21 @@ void SegmentedControl::paint(Painter& painter)
         // already say this is a groove, as they do for a field.
 
         // Hover: a subtle glow on the item under the pointer if it is not current.
-        if (m_hovered >= 0 && m_hovered < int(m_segments.size()) && m_hovered != m_current && m_hovered != m_pressed) {
-            const RectF hi = itemRect(size_t(m_hovered)).adjusted(plateInset, plateInset, -plateInset, -plateInset);
+        for (size_t i = 0; i < m_segments.size(); ++i) {
+            const double amount = m_segments[i]->hoverAmount();
+            if (amount <= 0.001)
+                continue;
+            const RectF hi = itemRect(i).adjusted(plateInset, plateInset, -plateInset, -plateInset);
             const Color hoverTint = theme.darkMode ? Color{255, 255, 255, 22} : Color{0, 0, 0, 14};
+            const Color tint = hoverTint.withAlpha(hoverTint.a / 255.0 * amount);
             if (m_style == Style::Segmented)
-                painter.drawSmoothRectangle(hi, hi.height / 2, hoverTint);
+                painter.drawSmoothRectangle(hi, hi.height / 2, tint);
             else
-                painter.drawRoundedRect(hi, {tabRadius, plateInset, themeCorners()}, hoverTint);
+                painter.drawRoundedRect(hi, {tabRadius, plateInset, themeCorners()}, tint);
         }
         if (m_current < 0 || m_current >= int(m_segments.size()))
             return;
-        const RectF item = itemRect(size_t(m_current));
+        const RectF item = itemRectAt(m_plateAt);
         const RectF highlight = item.adjusted(plateInset, plateInset, -plateInset, -plateInset);
         const double plateRadius = segmented ? highlight.height / 2
                                              : std::max(0.0, tabRadius - plateInset);
@@ -269,17 +321,21 @@ void SegmentedControl::paint(Painter& painter)
             painter.drawRoundedRect(bounds, {tabRadius, 0, themeCorners()}, color(ColorId::SegmentedTabBackground));
         }
         // Hover: subtle overlay on the item under the pointer.
-        if (m_hovered >= 0 && m_hovered < int(m_segments.size()) && m_hovered != m_current && m_hovered != m_pressed) {
-            const RectF hi = itemRect(size_t(m_hovered)).adjusted(kPlateInset, kPlateInset, -kPlateInset, -kPlateInset);
+        for (size_t i = 0; i < m_segments.size(); ++i) {
+            const double amount = m_segments[i]->hoverAmount();
+            if (amount <= 0.001)
+                continue;
+            const RectF hi = itemRect(i).adjusted(kPlateInset, kPlateInset, -kPlateInset, -kPlateInset);
             const Color hoverTint = theme.darkMode ? Color{255, 255, 255, 18} : Color{0, 0, 0, 12};
+            const Color tint = hoverTint.withAlpha(hoverTint.a / 255.0 * amount);
             if (m_style == Style::Segmented)
-                painter.drawSmoothRectangle(hi, hi.height / 2, hoverTint);
+                painter.drawSmoothRectangle(hi, hi.height / 2, tint);
             else
-                painter.drawRoundedRect(hi, {tabRadius, kPlateInset, themeCorners()}, hoverTint);
+                painter.drawRoundedRect(hi, {tabRadius, kPlateInset, themeCorners()}, tint);
         }
         if (m_current < 0 || m_current >= int(m_segments.size()))
             return;
-        const RectF item = itemRect(size_t(m_current));
+        const RectF item = itemRectAt(m_plateAt);
         if (m_style == Style::Segmented) {
             const RectF highlight = item.adjusted(kPlateInset, kPlateInset, -kPlateInset, -kPlateInset);
             painter.drawShadow(highlight, highlight.height / 2, 1.2, color(ColorId::SegmentedControlPlateShadow), {0, 1});
@@ -333,6 +389,7 @@ void SegmentedControl::setPressed(int index)
         });
     }
     updateColors();
+    updateHover();
 }
 
 void SegmentedControl::pick(int index)
@@ -340,9 +397,41 @@ void SegmentedControl::pick(int index)
     if (index < 0 || index >= int(m_segments.size()) || index == m_current)
         return;
     m_current = index;
+    // The plate is a position, so it travels: a spring, not a cut.
+    animatePlate(double(index));
+    updateHover();
     requestPaint();
     if (onCurrentChanged)
         onCurrentChanged(index);
+}
+
+void SegmentedControl::animatePlate(double to)
+{
+    const double from = m_plateAt;
+    if (!window()) {
+        m_plateAt = to;
+        return;
+    }
+    if (!m_plateAnimation) {
+        m_plateAnimation = std::make_unique<Animation>(window());
+        m_plateAnimation->setSpring(Motion::selection());
+    }
+    m_plateAnimation->stop();
+    m_plateAnimation->onUpdate = [this, from, to](double value) {
+        m_plateAt = from + (to - from) * value;
+        requestPaint();
+    };
+    m_plateAnimation->start();
+}
+
+void SegmentedControl::updateHover()
+{
+    for (size_t i = 0; i < m_segments.size(); ++i) {
+        // Only a button that is not already current, and not being pressed,
+        // lights up: the plate already says where the pointer is.
+        const bool lit = int(i) == m_hovered && int(i) != m_current && int(i) != m_pressed;
+        m_segments[i]->animateHover(lit ? 1.0 : 0.0);
+    }
 }
 
 void SegmentedControl::pointerPress(const PointerEvent& event)
@@ -369,6 +458,7 @@ void SegmentedControl::pointerMove(const PointerEvent& event)
     if (index == m_hovered)
         return;
     m_hovered = index;
+    updateHover();
     requestPaint();
 }
 
@@ -382,6 +472,7 @@ void SegmentedControl::pointerLeave()
     if (m_hovered < 0)
         return;
     m_hovered = -1;
+    updateHover();
     requestPaint();
 }
 

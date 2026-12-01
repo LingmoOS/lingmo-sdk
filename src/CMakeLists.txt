@@ -102,6 +102,7 @@ set(LINGMO_TOOLKIT_PUBLIC_HEADERS
     ui/layout.h
     ui/list_view.h
     ui/menu.h
+    ui/motion.h
     ui/painter.h
     ui/path.h
     ui/popup_glass.h
@@ -189,6 +190,7 @@ add_library(lingmo-sdk SHARED
     ui/layout.cpp
     ui/list_view.cpp
     ui/menu.cpp
+    ui/motion.cpp
     ui/multi_effect_blur.cpp
     ui/painter.cpp
     ui/path.cpp

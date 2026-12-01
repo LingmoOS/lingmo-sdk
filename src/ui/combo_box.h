@@ -13,6 +13,7 @@
 
 namespace Lingmo::ui {
 
+class Animation;
 class Icon;
 class Label;
 class Menu;
@@ -85,6 +86,8 @@ private:
 
     void openMenu(bool fromKeyboard);
     void updateIcon();
+    // The trigger's hover, the same gesture and the same spring as a button's.
+    void animateHover(double target);
     // The completion of a typed text, as QQuickComboBox's: the shortest item
     // it starts, ignoring case, with the typed part kept as typed.
     std::string completed(const std::string& text) const;
@@ -105,6 +108,8 @@ private:
     bool m_allowComplete = true;
     bool m_hovered = false;
     bool m_pressed = false;
+    std::unique_ptr<Animation> m_hoverAnimation;
+    double m_hoverAmount = 0;
 };
 
 } // namespace Lingmo::ui

@@ -233,10 +233,11 @@ bool grabPage(const std::string &path, const Theme &theme, Shot shot)
         const PointF centre = page.close->parent()->mapToWindow(
                 {bounds.x + bounds.width / 2, bounds.y + bounds.height / 2});
         TestInput::movePointer(window, centre);
-        // The frame the hover's fade starts from, then the fade past its end:
-        // one grab would show the move but not yet the state it began.
+        // The frame the hover spring is anchored on, then the capture well
+        // past the quarter second it takes to settle: one grab would show the
+        // move but not yet the state it began.
         window.grab(kFrameNs + 200 * kMs);
-        return window.grab(kFrameNs + 420 * kMs).savePng(path);
+        return window.grab(kFrameNs + 800 * kMs).savePng(path);
     }
     if (shot == Shot::HoverGlyph) {
         // A glyph button in a group has no plate of its own: the pointer must
@@ -246,10 +247,10 @@ bool grabPage(const std::string &path, const Theme &theme, Shot shot)
                 {bounds.x + bounds.width / 2, bounds.y + bounds.height / 2});
         TestInput::movePointer(window, centre);
         window.grab(kFrameNs + 200 * kMs);
-        return window.grab(kFrameNs + 420 * kMs).savePng(path);
+        return window.grab(kFrameNs + 800 * kMs).savePng(path);
     }
     if (shot == Shot::Page)
-        return window.grab(kFrameNs + 420 * kMs).savePng(path);
+        return window.grab(kFrameNs + 800 * kMs).savePng(path);
 
     const RectF bounds = page.menuButton->geometry();
     const PointF centre = page.menuButton->parent()->mapToWindow(
