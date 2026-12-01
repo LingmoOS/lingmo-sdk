@@ -295,7 +295,11 @@ half4 main(float2 p) {
         color = mix(color, color * (1.0 - 0.1 * uRim.x) - 0.05 * uRim.x, shade);
         color = clamp(color, 0.0, 1.0);
     }
-    return half4(color, uFill.a);
+    // Skia reads a runtime shader's colour as premultiplied, so the body has
+    // to be scaled by its own alpha before it leaves: returned straight, a
+    // white plate at 18% alpha would come out as solid white, not a translucent
+    // fill. The glass above returns alpha 1 and is immune to this.
+    return half4(color * uFill.a, uFill.a);
 }
 )";
 
