@@ -70,6 +70,13 @@ struct GlassSurfaceMaterial
 void paintGlassSurface(Painter& painter, const RectF& bounds, double radius, Corners corners,
                        const GlassSurfaceState& state, Color fallback);
 
+// A raised solid plate — a selected row, a tab, a segmented plate, a header
+// bead. It is filled with `fill` and edged by the same normal-driven rim as
+// the glass: the top and bottom catch the light and the sides shade, so no
+// edge is a fixed gradient. `rimIntensity` is 0 to 1, the glass's own weight.
+void paintLitPlate(Painter& painter, const RectF& bounds, double radius, Corners corners,
+                   Color fill, double rimIntensity = 0.5);
+
 // A field: the other family, and the opposite of the one above. Its fill is
 // flat — no directional light, no outline — because a field is not a groove
 // the eye looks into; it is a place on the page where text goes. A bevel on a

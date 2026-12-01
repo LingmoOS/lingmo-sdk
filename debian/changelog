@@ -22,6 +22,12 @@ lingmo-sdk (5.3.0+lingmo5u1) unstable; urgency=medium
     backdrop before refraction, and the 4-tap sampling that widens over the
     lip is the only softening the controls get. blurSigma is reserved.
 
+  * Every raised solid plate shares the rim now. The sidebar's selected row,
+    a tab, the segmented plate, the menu highlight and the header bead all
+    draw through paintLitPlate — a solid fill and the same normal-driven rim —
+    instead of each one stroking its own fixed gradient. strokeLitRim is gone
+    from the library, so no edge is a painted direction.
+
  -- Lingmo OS Team <team@lingmo.org>  Tue, 01 Dec 2026 16:15:00 +0800
 
 

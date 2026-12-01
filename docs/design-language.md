@@ -128,7 +128,7 @@
 | `popupGlass(r,g,b,a)` | `:66` | 菜单与下拉。在上一档基础上提高柔化（`blurSigma 6`）、降低位移（`20`）与色散（`0.03`），提高饱和度（`1.2`） |
 | `panelGlass()` | `src/shell/controlcenter/panel_style.cpp:44` | Shell 面板（控制中心、任务栏）。按深浅色取不同 tint |
 
-控件玻璃与表面玻璃用同一套光学，而不是各写各的：`ui/glass_surface.cpp` 把合成器 `glass_fragment_shader` 的公式（超椭圆表面 + `refract()` 折射 + 红蓝色散 + 法线驱动的 `specular`/`sheen`/`rim`）译成一份 SkSL runtime effect，采样 `Window::Backdrop`，参数与上面的档位同源（默认即 `fishuiGlass` 的 `bevel 14 / depth 16 / ior 1.7 / profile 2.5 / displacement 36 / chroma 0.05`）。控件的边由 shader 的 `rim` 按表面法线受光——顶/底亮、侧面暗，**不再是固定的纵向渐变**（`strokeLitRim`）。控件在窗口内没有合成器的窗口轮廓，所以它的 `rim` 取正值（0.6）；聚焦时 `rim` 归零、改由外扩的 accent 环表达。控件层暂未做独立的模糊前置 pass（`blurSigma` 预留），4-tap 采样在唇部加宽以防折射走样，是它仅有的柔化。
+控件玻璃与表面玻璃用同一套光学，而不是各写各的：`ui/glass_surface.cpp` 把合成器 `glass_fragment_shader` 的公式（超椭圆表面 + `refract()` 折射 + 红蓝色散 + 法线驱动的 `specular`/`sheen`/`rim`）译成一份 SkSL runtime effect，采样 `Window::Backdrop`，参数与上面的档位同源（默认即 `fishuiGlass` 的 `bevel 14 / depth 16 / ior 1.7 / profile 2.5 / displacement 36 / chroma 0.05`）。控件的边由 shader 的 `rim` 按表面法线受光——顶/底亮、侧面暗，**不再是固定的纵向渐变**（`strokeLitRim`）。控件在窗口内没有合成器的窗口轮廓，所以它的 `rim` 取正值（0.6）；聚焦时 `rim` 归零、改由外扩的 accent 环表达。控件层暂未做独立的模糊前置 pass（`blurSigma` 预留），4-tap 采样在唇部加宽以防折射走样，是它仅有的柔化。抬升的实心板（侧栏选中行、标签、分段板、菜单高亮、头部珠）统一走 `paintLitPlate()`：同一份法线 rim，纯色填充、顶底受光、侧面转阴，不再各自描一笔渐变；`strokeLitRim` 已从库里移除。
 
 必须遵守：
 

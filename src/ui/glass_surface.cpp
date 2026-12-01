@@ -219,12 +219,103 @@ half4 main(float2 p) {
 }
 )";
 
+// The edge of a raised solid plate, the same normal-driven rim the glass uses,
+// without the refraction: a fill colour and the light along the normals — top
+// and bottom lit, sides shading. No fixed gradient.
+static const char* const kPlateShader = R"(
+uniform float2 uSize;
+uniform float uRadius;
+uniform float uContinuous;
+uniform float2 uRim;
+uniform float4 uFill;
+
+float2 cornerExtent(float2 radius, float2 halfSize) {
+    if (uContinuous < 0.5) return clamp(radius, float2(0.0), halfSize);
+    return clamp(radius * 1.5, float2(0.0), halfSize);
+}
+
+float2 cornerNormal(float2 q, float2 r) {
+    if (uContinuous < 0.5) return normalize(q / r);
+    return normalize(q * q / r);
+}
+
+float roundedDistance(float2 p, float4 bounds, float2 radius) {
+    float2 halfSize = bounds.zw * 0.5;
+    float2 r = cornerExtent(radius, halfSize);
+    float2 edge = abs(p - bounds.xy - halfSize) - halfSize;
+    float2 d = edge + r;
+    if (min(r.x, r.y) <= 0.0 || min(d.x, d.y) <= 0.0) return max(edge.x, edge.y);
+    float2 q = d / r;
+    if (uContinuous < 0.5) {
+        float l = length(q);
+        return (l - 1.0) * l / length(q / r);
+    }
+    float l = pow(dot(q * q, q), 1.0 / 3.0);
+    return (l - 1.0) * l * l / length(q * q / r);
+}
+
+float roundRect(float2 p, float2 halfSize, float r) {
+    return roundedDistance(p, float4(-halfSize, halfSize * 2.0), float2(r));
+}
+
+float2 outwardAt(float2 p, float2 halfSize, float r) {
+    float2 radius = cornerExtent(float2(r), halfSize);
+    float2 edge = abs(p) - halfSize;
+    float2 q = edge + radius;
+    if (min(radius.x, radius.y) <= 0.0 || min(q.x, q.y) <= 0.0)
+        return edge.x > edge.y ? float2(sign(p.x), 0.0) : float2(0.0, sign(p.y));
+    return sign(p) * cornerNormal(q / radius, radius);
+}
+
+float2 insideLens(float2 p, float2 halfSize, float r) {
+    float sd = roundRect(p, halfSize, r);
+    return sd > 0.0 ? p - outwardAt(p, halfSize, r) * (sd + 0.5) : p;
+}
+
+half4 main(float2 p) {
+    float2 halfSize = uSize * 0.5;
+    float2 c = p - halfSize;
+    float r = clamp(uRadius, 0.0, min(halfSize.x, halfSize.y));
+    float sd = roundRect(c, halfSize, r);
+    float3 color = uFill.rgb;
+    if (uRim.x > 0.0) {
+        float2 outward = outwardAt(insideLens(c, halfSize, r), halfSize, r);
+        float litEdge = abs(outward.y) * mix(1.0, 0.35, 0.5 + 0.5 * outward.y);
+        float inset = -sd;
+        float litWidth = max(0.75 * uRim.y, 1.0);
+        float shadeWidth = max(0.5 * uRim.y, 1.0);
+        float litStart = shadeWidth;
+        float hairline = clamp(min(inset + 0.5, litStart + litWidth) - max(inset - 0.5, litStart), 0.0, 1.0);
+        float glow = exp(-max(inset - litStart - litWidth, 0.0) / (1.7 * uRim.y))
+                   * clamp(inset + 0.5 - litStart, 0.0, 1.0);
+        float headroom = 1.0 - smoothstep(0.88, 1.0, dot(color, float3(0.2126, 0.7152, 0.0722)));
+        color += uRim.x * litEdge * headroom * 0.075 * glow;
+        color = 1.0 - (1.0 - color) * (1.0 - uRim.x * litEdge * 0.43 * hairline);
+        float shade = (0.3 + 0.7 * outward.x * outward.x) * (1.0 - smoothstep(shadeWidth - 0.5, shadeWidth + 0.5, inset));
+        color = mix(color, color * (1.0 - 0.1 * uRim.x) - 0.05 * uRim.x, shade);
+        color = clamp(color, 0.0, 1.0);
+    }
+    return half4(color, uFill.a);
+}
+)";
+
 sk_sp<SkRuntimeEffect> glassEffect()
 {
     static const sk_sp<SkRuntimeEffect> effect = [] {
         SkRuntimeEffect::Result result = SkRuntimeEffect::MakeForShader(SkString(kGlassShader));
         if (!result.effect)
             fprintf(stderr, "lingmo-sdk: glass: %s\n", result.errorText.c_str());
+        return result.effect;
+    }();
+    return effect;
+}
+
+sk_sp<SkRuntimeEffect> plateEffect()
+{
+    static const sk_sp<SkRuntimeEffect> effect = [] {
+        SkRuntimeEffect::Result result = SkRuntimeEffect::MakeForShader(SkString(kPlateShader));
+        if (!result.effect)
+            fprintf(stderr, "lingmo-sdk: plate: %s\n", result.errorText.c_str());
         return result.effect;
     }();
     return effect;
@@ -337,6 +428,48 @@ void paintGlassSurface(Painter& painter, const RectF& bounds, double radius, Cor
         painter.strokeRoundedRect(rim, std::max(0.0, radius - 0.5), *state.accent,
                                   painter.borderWidth(1), corners);
     }
+}
+
+void paintLitPlate(Painter& painter, const RectF& bounds, double radius, Corners corners,
+                   Color fill, double rimIntensity)
+{
+    if (fill.a == 0)
+        return;
+
+    sk_sp<SkRuntimeEffect> effect = plateEffect();
+    if (effect) {
+        const double scale = painter.scale();
+        const Rect dst = painter.deviceRect(bounds);
+        if (dst.width > 0 && dst.height > 0) {
+            SkRuntimeShaderBuilder builder(effect);
+            builder.uniform("uSize") = SkV2{SkScalar(dst.width), SkScalar(dst.height)};
+            builder.uniform("uRadius") = SkScalar(radius * scale);
+            builder.uniform("uContinuous") = corners == Corners::Continuous ? 1.0f : 0.0f;
+            builder.uniform("uRim") = SkV2{SkScalar(std::clamp(rimIntensity, 0.0, 1.0)),
+                                           SkScalar(std::max(1.0, scale))};
+            builder.uniform("uFill") = SkV4{SkScalar(fill.r / 255.0), SkScalar(fill.g / 255.0),
+                                            SkScalar(fill.b / 255.0), SkScalar(fill.a / 255.0)};
+            sk_sp<SkShader> shader = builder.makeShader();
+            if (shader) {
+                painter.save();
+                painter.clipRoundedRect(bounds, radius, corners);
+                SkPaint paint;
+                paint.setShader(std::move(shader));
+                paint.setAlphaf(SkScalar(painter.opacity()));
+                paint.setAntiAlias(true);
+                painter.canvas()->drawRect(
+                    SkRect::MakeXYWH(SkScalar(dst.x), SkScalar(dst.y), SkScalar(dst.width),
+                                     SkScalar(dst.height)),
+                    paint);
+                painter.restore();
+                return;
+            }
+        }
+    }
+
+    // Where the shader cannot run the plate is a flat fill, as the glass falls
+    // back to a solid colour.
+    painter.fillRoundedRect(bounds, radius, fill, corners);
 }
 
 void paintGlassWell(Painter& painter, const RectF& bounds, double radius, Corners corners,
