@@ -24,13 +24,45 @@ struct GlassSurfaceState
     std::optional<Color> accent;
 };
 
-// A lifted glass surface. What fills it is the frame behind it, blurred
-// (Painter::drawBackdrop), under a tint faint enough that text on top stays
-// legible; a shadow outside the shape separates it from the page, and the edge
-// is light with a direction and no contour. Where the window has no copy of
-// the frame — no offscreen surface, or a platform that paints none — it falls
-// back to `fallback` as a solid fill, and that path is an approximation rather
-// than the material.
+// The physical glass of a lifted control surface, the same optics the
+// compositor draws for a whole window, parameter for parameter. The backdrop
+// is softened, refracted through a rounded superellipse lens, split into red
+// and blue by the chroma, tinted, then lit by a normal-driven specular and a
+// normal-driven rim — no fixed gradient. Lengths are logical pixels, angles
+// degrees; they are scaled to device pixels as the painter draws. The rim is
+// on by default, because a control sits inside a window and has no compositor
+// outline to give it an edge.
+struct GlassSurfaceMaterial
+{
+    // Reserved for a separate blur pass before refraction; the control layer
+    // has none yet, so the 4-tap sampling is the only softening it gets.
+    double blurSigma = 1.2;
+    double bevel = 14;
+    double depth = 16;
+    double ior = 1.7;
+    double profile = 2.5;
+    double displacement = 36;
+    double chroma = 0.05;
+    double lightAngle = 50;
+    double specularIntensity = 0;
+    double shininess = 42;
+    double sheen = 0;
+    double ambientOcclusion = 0;
+    double ambientOcclusionRadius = 4;
+    double saturation = 1;
+    double rim = 0.6;
+    double tintRed = 1;
+    double tintGreen = 1;
+    double tintBlue = 1;
+    double tintAlpha = 0.12;
+};
+
+// A lifted glass surface. What fills it is the frame behind it, refracted and
+// lit (see GlassSurfaceMaterial); a shadow outside the shape separates it from
+// the page, and the edge is a normal-driven rim with no fixed contour. Where
+// the window has no copy of the frame — no offscreen surface, or a platform
+// that paints none — it falls back to `fallback` as a solid fill, and that
+// path is an approximation rather than the material.
 //
 // One function for every surface of this kind: a button, a combo box trigger
 // and a row that lifts are the same material, and a difference between them
