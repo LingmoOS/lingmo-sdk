@@ -40,7 +40,11 @@ The page opens with a card standing in for a window's surface, holding the real
 `WindowHeader`: the close, minimize and maximize buttons sit in it the way they
 sit in a window, on one plate with hairline dividers (`HeaderButtonGroup`), and
 the row of header controls below repeats them on their own so the group's hover
-and held states can be looked at without a window.
+and held states can be looked at without a window: the three window controls, a
+`NavigationButtons` pair as a header's back and forward, a standalone button, a
+group of glyphs and a round image button. `--capture` writes a hovering pointer
+over one segment of each kind of group, since a segment is what a group draws
+and a bead is what it must not.
 
 ## What is not here
 
