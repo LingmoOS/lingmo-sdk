@@ -43,7 +43,7 @@ Color mix(Color from, Color to, double amount)
 // the compositor requires.
 Color veil(const Theme& theme, const GlassSurfaceState& state)
 {
-    Color tint = theme.darkMode ? Color{255, 255, 255, 14} : Color{0, 0, 0, 10};
+    Color tint = theme.darkMode ? Color{255, 255, 255, 30} : Color{0, 0, 0, 34};
     if (state.pressed)
         tint = theme.darkMode ? Color{255, 255, 255, 6} : Color{0, 0, 0, 26};
     else if (state.hover > 0)
@@ -87,8 +87,11 @@ uniform float4 uTint;
 uniform float uContinuous;
 
 float2 cornerExtent(float2 radius, float2 halfSize) {
-    if (uContinuous < 0.5) return clamp(radius, float2(0.0), halfSize);
-    return clamp(radius * 1.5, float2(0.0), halfSize);
+    // One limit for both axes: clamping each separately lets a short surface
+    // take a wider corner than its height, and the shape warps at the corners.
+    float limit = min(halfSize.x, halfSize.y);
+    float r = clamp(radius.x * (uContinuous < 0.5 ? 1.0 : 1.5), 0.0, limit);
+    return float2(r);
 }
 
 float2 cornerNormal(float2 q, float2 r) {
@@ -169,7 +172,10 @@ float3 refractedAt(float2 c, float2 off, float2 halfSize, float r, float band, f
 
 half4 main(float2 p) {
     float2 halfSize = uSize * 0.5;
-    float2 c = p - halfSize;
+    // p is the canvas position; the surface-local point is measured from the
+    // quad's own origin, which is why uOrigin is subtracted here as well as in
+    // the sampling below.
+    float2 c = p - uOrigin - halfSize;
     float r = clamp(uRadius, 0.0, min(halfSize.x, halfSize.y));
     float sd = roundRect(c, halfSize, r);
     float band = clamp(uBevel > 0.0 ? uBevel : r, 1.0, min(halfSize.x, halfSize.y));
@@ -215,7 +221,11 @@ half4 main(float2 p) {
         color = clamp(color, 0.0, 1.0);
     }
 
-    return half4(color, 1.0);
+    // The clip and this distance agree only to within a pixel, so the shader
+    // carries the edge itself: its own coverage antialiases the rounding and
+    // no sliver of the quad is left unpainted at a corner.
+    float coverage = clamp(0.5 - sd, 0.0, 1.0);
+    return half4(color * coverage, coverage);
 }
 )";
 
@@ -224,14 +234,18 @@ half4 main(float2 p) {
 // and bottom lit, sides shading. No fixed gradient.
 static const char* const kPlateShader = R"(
 uniform float2 uSize;
+uniform float2 uOrigin;
 uniform float uRadius;
 uniform float uContinuous;
 uniform float2 uRim;
 uniform float4 uFill;
 
 float2 cornerExtent(float2 radius, float2 halfSize) {
-    if (uContinuous < 0.5) return clamp(radius, float2(0.0), halfSize);
-    return clamp(radius * 1.5, float2(0.0), halfSize);
+    // One limit for both axes: clamping each separately lets a short surface
+    // take a wider corner than its height, and the shape warps at the corners.
+    float limit = min(halfSize.x, halfSize.y);
+    float r = clamp(radius.x * (uContinuous < 0.5 ? 1.0 : 1.5), 0.0, limit);
+    return float2(r);
 }
 
 float2 cornerNormal(float2 q, float2 r) {
@@ -274,7 +288,7 @@ float2 insideLens(float2 p, float2 halfSize, float r) {
 
 half4 main(float2 p) {
     float2 halfSize = uSize * 0.5;
-    float2 c = p - halfSize;
+    float2 c = p - uOrigin - halfSize;
     float r = clamp(uRadius, 0.0, min(halfSize.x, halfSize.y));
     float sd = roundRect(c, halfSize, r);
     float3 color = uFill.rgb;
@@ -298,8 +312,9 @@ half4 main(float2 p) {
     // Skia reads a runtime shader's colour as premultiplied, so the body has
     // to be scaled by its own alpha before it leaves: returned straight, a
     // white plate at 18% alpha would come out as solid white, not a translucent
-    // fill. The glass above returns alpha 1 and is immune to this.
-    return half4(color * uFill.a, uFill.a);
+    // fill.
+    float coverage = clamp(0.5 - sd, 0.0, 1.0) * uFill.a;
+    return half4(color * coverage, coverage);
 }
 )";
 
@@ -381,8 +396,9 @@ bool paintRefractedGlass(Painter& painter, const RectF& bounds, double radius, C
     if (!shader)
         return false;
 
+    // The shader's own coverage antialiases the rounding; clipping as well
+    // would cut it twice and leave a sliver at the corners.
     painter.save();
-    painter.clipRoundedRect(bounds, radius, corners);
     SkPaint paint;
     paint.setShader(std::move(shader));
     paint.setAlphaf(SkScalar(painter.opacity()));
@@ -406,7 +422,7 @@ void paintGlassSurface(Painter& painter, const RectF& bounds, double radius, Cor
     // shadow under it would show through as a grey body.
     if (state.enabled)
         painter.drawOuterShadow(bounds, radius, 8,
-                                Color{0, 0, 0, uint8_t(theme.darkMode ? 70 : 22)}, {0, 2});
+                                Color{0, 0, 0, uint8_t(theme.darkMode ? 70 : 22)}, {0, 2}, corners);
 
     // The edge is the rim's own normals — no fixed gradient. A focused surface
     // hands the edge to the accent ring instead, so the rim steps down there.
@@ -447,6 +463,7 @@ void paintLitPlate(Painter& painter, const RectF& bounds, double radius, Corners
         if (dst.width > 0 && dst.height > 0) {
             SkRuntimeShaderBuilder builder(effect);
             builder.uniform("uSize") = SkV2{SkScalar(dst.width), SkScalar(dst.height)};
+            builder.uniform("uOrigin") = SkV2{SkScalar(dst.x), SkScalar(dst.y)};
             builder.uniform("uRadius") = SkScalar(radius * scale);
             builder.uniform("uContinuous") = corners == Corners::Continuous ? 1.0f : 0.0f;
             builder.uniform("uRim") = SkV2{SkScalar(std::clamp(rimIntensity, 0.0, 1.0)),
@@ -456,7 +473,6 @@ void paintLitPlate(Painter& painter, const RectF& bounds, double radius, Corners
             sk_sp<SkShader> shader = builder.makeShader();
             if (shader) {
                 painter.save();
-                painter.clipRoundedRect(bounds, radius, corners);
                 SkPaint paint;
                 paint.setShader(std::move(shader));
                 paint.setAlphaf(SkScalar(painter.opacity()));

@@ -44,9 +44,13 @@ struct GlassSurfaceMaterial
     double displacement = 36;
     double chroma = 0.05;
     double lightAngle = 50;
-    double specularIntensity = 0;
-    double shininess = 42;
-    double sheen = 0;
+    // A control's backdrop is far flatter than a window's, so the surface has
+    // to carry the light itself: the specular reaches the bevel's slopes, and
+    // the sheen, which the compositor leaves off behind a real desktop, is
+    // what gives the face its gloss. At zero the glass reads as a flat tint.
+    double specularIntensity = 1.3;
+    double shininess = 26;
+    double sheen = 0.12;
     double ambientOcclusion = 0;
     double ambientOcclusionRadius = 4;
     double saturation = 1;
