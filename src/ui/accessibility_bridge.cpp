@@ -201,14 +201,11 @@ void AccessibilityBridge::Private::refresh()
 
 void AccessibilityBridge::Private::updateFocusCallback(Window* window)
 {
-    std::function<void(View*, View*)> previous = window->onFocusViewChanged;
     std::weak_ptr<Private> weak = weak_from_this();
-    window->onFocusViewChanged = [weak, previous](View* oldView, View* now) {
-        if (previous)
-            previous(oldView, now);
+    window->addFocusViewChangedCallback([weak](View* oldView, View* now) {
         if (const std::shared_ptr<Private> self = weak.lock())
             self->focusChanged(oldView, now);
-    };
+    });
 }
 
 void AccessibilityBridge::Private::focusChanged(View* previous, View* now)

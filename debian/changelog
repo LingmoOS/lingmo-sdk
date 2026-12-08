@@ -1,3 +1,15 @@
+lingmo-sdk (5.5.1+lingmo5u1) unstable; urgency=high
+
+  * Restore the class layout of View and Window. 5.5.0 added the
+    accessibility text and the focus listener as members without changing the
+    soname, so applications built against 5.3.x allocated the older, smaller
+    objects while liblingmo-sdk.so.1 wrote past them, and every such
+    application aborted at startup with a corrupted heap. The text and the
+    listener are now kept beside the objects, so existing binaries work with
+    this library again and the accessibility features stay.
+
+ -- Lingmo OS Team <team@lingmo.org>  Mon, 08 Dec 2026 23:20:00 +0800
+
 lingmo-sdk (5.5.0+lingmo5u1) unstable; urgency=medium
 
   * Views publish an accessibility tree on the AT-SPI bus: each control's
