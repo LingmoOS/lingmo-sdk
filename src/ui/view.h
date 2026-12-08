@@ -90,6 +90,14 @@ public:
     const std::string& name() const { return m_name; }
     void setName(std::string name) { m_name = std::move(name); }
 
+    // What a screen reader announces for this view. A control with visible
+    // text falls back to it; an icon-only control should set this.
+    void setAccessibleName(std::string name) { m_accessibleName = std::move(name); }
+    const std::string& accessibleName() const { return m_accessibleName; }
+    // What the control does, read after its role and name.
+    void setAccessibleDescription(std::string description) { m_accessibleDescription = std::move(description); }
+    const std::string& accessibleDescription() const { return m_accessibleDescription; }
+
     View* parent() const { return m_parent; }
     Window* window() const;
     // How the view's text lays out: as its window's, or out of a window as
@@ -312,6 +320,8 @@ private:
     bool isVisibleInTree() const;
 
     std::string m_name;
+    std::string m_accessibleName;
+    std::string m_accessibleDescription;
     std::string m_toolTip;
     View* m_parent = nullptr;
     Window* m_window = nullptr;

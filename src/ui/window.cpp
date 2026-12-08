@@ -20,6 +20,7 @@
 #include "include/core/SkSurface.h"
 
 #include "base/event_loop.h"
+#include "ui/accessibility_bridge.h"
 #include "ui/application.h"
 #include "ui/drag.h"
 #include "ui/embedded_platform_window.h"
@@ -197,6 +198,7 @@ std::unique_ptr<Window> Window::createPopup(Window* parent, const PopupPlacement
 
 Window::~Window()
 {
+    AccessibilityBridge::removeWindow(this);
     // A window closed right after a resize still keeps it.
     if (m_saveTimer) {
         Application::instance()->loop().stopTimer(m_saveTimer);
@@ -230,6 +232,7 @@ Window::~Window()
 
 void Window::setTitle(const std::string& title)
 {
+    m_title = title;
     m_platform->setTitle(title);
 }
 
@@ -603,6 +606,10 @@ void Window::show()
         return;
     }
     m_shown = true;
+    // The GUI application's frames join the accessibility tree; tests and
+    // embedded hosts have no accessible clients to serve.
+    if (!m_parent && Application::instance()->platform() == Application::Platform::Wayland)
+        AccessibilityBridge::addWindow(this);
     restoreSize();
     fitContentHeight();
     m_platform->show(int(std::ceil(m_size.width)), int(std::ceil(m_size.height)));
@@ -1263,6 +1270,8 @@ void Window::setFocusView(View* view, FocusReason reason)
         view->focusIn(reason);
     updateTextInput();
     requestPaint();
+    if (onFocusViewChanged)
+        onFocusViewChanged(previous, view);
 }
 
 void Window::focusNext(bool backwards)
