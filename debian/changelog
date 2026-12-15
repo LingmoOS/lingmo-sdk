@@ -1,3 +1,10 @@
+lingmo-sdk (5.5.4+lingmo5u1) unstable; urgency=medium
+
+  * Build and install gettext catalogs under lingmo-toolkit, the domain the
+    SDK loads at runtime, instead of the unused lingmo-sdk domain.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 16 Dec 2026 03:40:00 +0800
+
 lingmo-sdk (5.5.3+lingmo5u1) unstable; urgency=medium
 
   * protocols: add ext-background-effect-v1.xml, byte-identical to the
