@@ -1,3 +1,11 @@
+lingmo-sdk (5.5.5+lingmo5u1) unstable; urgency=medium
+
+  * Install lingmo-toolkit.mo in the package manifest after correcting the
+    runtime translation domain; the old lingmo-sdk.mo pattern made dh_install
+    abort because no such catalog is generated.
+
+ -- Lingmo OS Team <team@lingmo.org>  Wed, 16 Dec 2026 04:13:24 +0800
+
 lingmo-sdk (5.5.4+lingmo5u1) unstable; urgency=medium
 
   * Build and install gettext catalogs under lingmo-toolkit, the domain the
